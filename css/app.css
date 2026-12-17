@@ -158,7 +158,8 @@ h1,h2,h3,.head{font-family:var(--head);font-weight:800;color:var(--ink);letter-s
 .hscroll{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 18px 10px;margin:0 -18px;scrollbar-width:none}
 .hscroll::-webkit-scrollbar{display:none}
 .hscroll>*{scroll-snap-align:start;flex:none;width:158px}
-.hscroll.ctr{padding-left:calc(50% - 79px);padding-right:calc(50% - 79px)}
+.hscroll.ctr{padding-left:calc(50% - 67px);padding-right:calc(50% - 67px)}
+.hscroll.ctr>.pc{width:170px}
 .hscroll.ctr>*{scroll-snap-align:center}
 .status-card{display:flex;gap:14px;align-items:center;padding:16px;background:var(--surf);border-radius:12px;border:1px solid var(--line);width:100%;text-align:left}
 .promo{border-radius:14px;padding:16px;color:#fff;background:var(--char);display:flex;gap:12px;align-items:center;text-align:left;width:100%}
@@ -425,7 +426,7 @@ table.t .tn{width:42px;height:36px;border-radius:5px;object-fit:cover;background
 .sk-wrap{animation:none}
 @keyframes skp{0%{background-position:100% 0;opacity:.85}50%{opacity:1}100%{background-position:-100% 0;opacity:.85}}
 img:not(.ok){background:linear-gradient(90deg,var(--sk1),var(--sk2),var(--sk1));background-size:200% 100%;animation:skp 1.3s ease-in-out infinite;color:transparent}
-img.ok.in{animation:imgIn .3s ease-out}
+img.ok.fade{animation:imgIn .3s ease-out}
 @keyframes imgIn{from{opacity:.4}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.sk,img:not(.ok){animation:none}}
 :root{--sk1:#e7e7e3;--sk2:#f3f3f0}
@@ -442,3 +443,5 @@ img.ok.in{animation:imgIn .3s ease-out}
 [data-theme=dark] .brand img,[data-theme=dark] .g-logo img,[data-theme=dark] img[src*="logo-"]{background:#fff!important;border-radius:10px;padding:3px;mix-blend-mode:normal!important;animation:none}
 [data-theme=dark] .field input,[data-theme=dark] .field select,[data-theme=dark] .field textarea,[data-theme=dark] .stepper,[data-theme=dark] .mini{border-color:#4a4a49;background:#1b1b1a}
 .big3 .arrow{color:#141412!important}
+
+.kb:not(.show){visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}

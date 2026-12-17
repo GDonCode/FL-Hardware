@@ -886,7 +886,7 @@ document.addEventListener('click', e => { if (!e.target.closest('#kb') && !e.tar
 
 /* image skeletons: images pulse until loaded, then fade in */
 function markImg(im) { if (im.classList.contains('ok')) return; if (im.complete && im.naturalWidth) im.classList.add('ok'); else if (im.complete) im.classList.add('ok'); }
-document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok', 'in'); }, true);
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok', 'fade'); }, true);
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok'); }, true);
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.tagName === 'IMG') markImg(n); else n.querySelectorAll && n.querySelectorAll('img').forEach(markImg); } }))).observe(document.body, { childList: true, subtree: true });
 document.querySelectorAll('img').forEach(markImg);
