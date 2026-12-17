@@ -92,6 +92,8 @@ const mine = arr => S.user ? arr.filter(x => x.owner === S.user.email) : [];
 const me = () => S.user || {};
 const initials = u => u.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const first = () => (S.user ? S.user.name.split(/\s+/)[0] : '');
+let THEME = 'light'; try { THEME = localStorage.getItem('fl-theme') || 'light'; } catch (e) { }
+function applyTheme() { document.documentElement.dataset.theme = THEME; let m = document.querySelector('meta[name=color-scheme]'); if (m) m.content = THEME === 'dark' ? 'dark' : 'light'; }
 const TABS = ['home', 'shop', 'repairs', 'rentals', 'orders'];
 const cur = () => S.stacks[S.tab][S.stacks[S.tab].length - 1];
 const unread = () => mine(S.notifs).filter(n => !n.read).length;
@@ -192,7 +194,7 @@ function pcard(p) {
   return `<button class="pc" data-a="product" data-v="${p.id}"><div class="ph"><img src="img/${p.img}.jpg" alt="${esc(p.name)}" style="object-position:${p.pos || 'center'}"><div class="tags">${tags}</div></div><div class="bd"><span class="br">${esc(p.brand)}</span><span class="nm">${esc(p.name)}</span><span class="price">${fmt(p.price)}${p.was ? `<span class="was">${fmt(p.was)}</span>` : ''}</span></div></button>`;
 }
 function rentRow(r) {
-  return `<button class="lrow" data-a="rental" data-v="${r.id}"><div class="lph"><img src="img/${r.img}.jpg" alt="${esc(r.name)}"></div><div class="grow gap8" style="align-content:center;gap:4px"><div><span class="tag rent">For rent</span></div><b class="head" style="font-size:14.5px">${esc(r.name)}</b><div class="price">${fmt(r.rate)} <span style="font-family:var(--body);font-weight:700;font-size:13px;color:var(--black)">/ day</span></div><span class="small mute">${esc(r.tag)} · ${esc(r.fuel)}</span></div></button>`;
+  return `<button class="lrow" data-a="rental" data-v="${r.id}"><div class="lph"><img src="img/${r.img}.jpg" alt="${esc(r.name)}"></div><div class="grow gap8" style="align-content:center;gap:4px"><div><span class="tag rent">For rent</span></div><b class="head" style="font-size:14.5px">${esc(r.name)}</b><div class="price">${fmt(r.rate)} <span style="font-family:var(--body);font-weight:700;font-size:13px;color:var(--ink)">/ day</span></div><span class="small mute">${esc(r.tag)} · ${esc(r.fuel)}</span></div></button>`;
 }
 function permRow(x) {
   return `<button class="lrow" data-a="permit" data-v="${x.id}"><div class="lph"><img src="img/${x.img}.jpg" alt="${esc(x.name)}"></div><div class="grow" style="display:grid;gap:4px;align-content:center"><div><span class="tag permit">Quote only</span></div><b class="head" style="font-size:14.5px">${esc(x.name)}</b><div class="price" style="font-size:14px">${x.est}</div><span class="small mute">Lead time ${x.lead}</span></div></button>`;
@@ -233,7 +235,7 @@ SC.home = () => {
   const act = [];
   mine(S.orders).filter(o => o.status < 4).forEach(o => act.push(`<button class="status-card" data-a="order" data-v="${o.id}">${ic('box', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b class="small mute" style="display:block">Order ${o.id}</b><b>${statusLabel(o)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
   mine(S.repairs).filter(r => r.stage < 4).forEach(r => act.push(`<button class="status-card" data-a="repairTrack" data-v="${r.id}">${ic('wrench', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b class="small mute" style="display:block">Repair ${r.id} · ${esc(r.item)} ${SOON}</b><b>${FL.repairStages[r.stage]}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
-  mine(S.rentals).filter(r => r.status < 3).forEach(r => act.push(`<button class="status-card" data-a="rentalReq" data-v="${r.id}">${ic('toolbox', 'width:26px;height:26px;color:var(--black)')}<div class="grow"><b class="small mute" style="display:block">Rental ${r.id} · ${esc(rent(r.tool).name)}</b><b>${FL.rentalStatus[r.status]} · ${fd(r.from)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
+  mine(S.rentals).filter(r => r.status < 3).forEach(r => act.push(`<button class="status-card" data-a="rentalReq" data-v="${r.id}">${ic('toolbox', 'width:26px;height:26px;color:var(--ink)')}<div class="grow"><b class="small mute" style="display:block">Rental ${r.id} · ${esc(rent(r.tool).name)}</b><b>${FL.rentalStatus[r.status]} · ${fd(r.from)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
   const feat = ['e-tv65', 'p-drill', 'a-fridge', 'c-pump', 'h-fan', 'p-ladder'].map(prod);
   return `
   <div class="hero">
@@ -248,7 +250,7 @@ SC.home = () => {
     </div>
   </div>
   <div class="sec"><div class="sec-h"><h2>Popular right now</h2><a data-a="tab" data-v="shop">View all</a></div>
-    <div class="hscroll">${feat.map(pcard).join('')}</div></div>
+    <div class="hscroll ctr">${feat.map(pcard).join('')}</div></div>
   <div class="sec sub" style="padding-top:12px"><div class="sec-h"><h2>Departments</h2><a data-a="tab" data-v="shop">Browse all</a></div>
     <div class="cats sm">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}</div></div>
   ${!S.user ? `<div class="sec"><button class="status-card" data-a="authOpen">${ic('user', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b>Sign in or create an account</b><div class="small mute">Track orders, repairs and rentals in one place</div></div>${ic('chev', 'width:18px;height:18px')}</button></div>` : act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
@@ -272,7 +274,7 @@ SC.category = id => {
   if (sort === 'lo') list = [...list].sort((a, b) => a.price - b.price);
   if (sort === 'hi') list = [...list].sort((a, b) => b.price - a.price);
   if (S.tmp.stockOnly) list = list.filter(p => p.stock > 0);
-  return `<div class="pad" style="padding-bottom:6px"><div class="row" style="gap:12px"><span style="width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;border:1px solid var(--line)">${catIcon(c.icon, 1).replace('<svg', '<svg width="26" height="26"')}</span><div><h2>${c.name}</h2><span class="small mute">${c.blurb}</span></div></div></div>
+  return `<div class="pad" style="padding-bottom:6px"><div class="row" style="gap:12px"><span style="width:44px;height:44px;border-radius:12px;background:var(--surf);display:grid;place-items:center;border:1px solid var(--line)">${catIcon(c.icon, 1).replace('<svg', '<svg width="26" height="26"')}</span><div><h2>${c.name}</h2><span class="small mute">${c.blurb}</span></div></div></div>
   <div class="pill-row"><button class="pill${sort === 'feat' ? ' on' : ''}" data-a="sort" data-v="feat">Featured</button><button class="pill${sort === 'lo' ? ' on' : ''}" data-a="sort" data-v="lo">Price: low–high</button><button class="pill${sort === 'hi' ? ' on' : ''}" data-a="sort" data-v="hi">Price: high–low</button><button class="pill${S.tmp.stockOnly ? ' on' : ''}" data-a="stockOnly">In stock only</button></div>
   <div class="pad" style="padding-top:6px">${list.length ? `<div class="pgrid">${list.map(pcard).join('')}</div>` : `<div class="empty">${ic('box')}<h3>Nothing here yet</h3><p>Try another filter.</p></div>`}</div>`;
 };
@@ -307,7 +309,7 @@ function searchMore() {
   return `<div class="sec"><div class="sec-h"><h2>Popular searches</h2></div><div class="dayrow">${['TV', 'Drill', 'Fridge', 'Ladder', 'Car vacuum', 'Pressure washer', 'Air conditioner', 'Paint'].map(x => `<button class="pill" data-a="searchTerm" data-v="${x}">${x}</button>`).join('')}</div></div>
   <div class="sec"><div class="sec-h"><h2>Quick links</h2></div><div class="gap8"><button class="status-card" data-a="tab" data-v="repairs">${ic('wrench', 'width:24px;height:24px;color:var(--blue)')}<b class="grow">Book a repair</b>${ic('chev', 'width:18px;height:18px')}</button><button class="status-card" data-a="tab" data-v="rentals">${ic('toolbox', 'width:24px;height:24px')}<b class="grow">Rent a tool</b>${ic('chev', 'width:18px;height:18px')}</button></div></div><div style="height:28px"></div>`;
 }
-SC.search = () => `<div class="pad" style="background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;padding-bottom:18px"><label class="search" style="margin-bottom:0">${ic('search')}<input id="q" data-input="sb" enterkeyhint="search" inputmode="search" value="${esc(S.tmp.q || '')}" placeholder="Search products, tools, restricted items" autocomplete="off" aria-label="Search"></label></div><div id="results">${searchResults(S.tmp.q || '')}</div>${searchMore()}`;
+SC.search = () => `<div class="pad" style="background:var(--surf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;padding-bottom:18px"><label class="search" style="margin-bottom:0">${ic('search')}<input id="q" data-input="sb" enterkeyhint="search" inputmode="search" value="${esc(S.tmp.q || '')}" placeholder="Search products, tools, restricted items" autocomplete="off" aria-label="Search"></label></div><div id="results">${searchResults(S.tmp.q || '')}</div>${searchMore()}`;
 
 SC.product = id => {
   const p = prod(id); const qty = S.tmp.qty || 1; const rel = FL.products.filter(x => x.cat === p.cat && x.id !== p.id && !x.hidden).slice(0, 4);
@@ -331,7 +333,7 @@ SC.cart = () => {
   const f = S.tmp.cf || (S.tmp.cf = { type: 'delivery', zone: 'kgn' });
   const sub = subtotal(S.cart), fee = calcFee(f.type, f.zone, S.cart);
   return `<div class="pad gap12">
-  <div class="card list-card">${S.cart.map((l, i) => { const p = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${p.img}.jpg" alt="" style="object-position:${p.pos || 'center'}"></div><div class="grow"><b style="display:block;font-size:13.5px;line-height:1.25;color:var(--black)">${esc(p.name)}</b>${l.opt ? `<span class="small mute">${esc(l.opt)}</span><br>` : ''}<span class="price" style="font-size:14px">${fmt(unit(l))}</span><div class="row" style="margin-top:6px"><div class="stepper"><button data-a="cartQty" data-v="${i}" data-v2="-1" aria-label="Less">−</button><span>${l.qty}</span><button data-a="cartQty" data-v="${i}" data-v2="1" aria-label="More">+</button></div><button class="link" style="margin-left:auto;color:var(--dred)" data-a="cartRemove" data-v="${i}">Remove</button></div></div></div>`; }).join('')}</div>
+  <div class="card list-card">${S.cart.map((l, i) => { const p = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${p.img}.jpg" alt="" style="object-position:${p.pos || 'center'}"></div><div class="grow"><b style="display:block;font-size:13.5px;line-height:1.25;color:var(--ink)">${esc(p.name)}</b>${l.opt ? `<span class="small mute">${esc(l.opt)}</span><br>` : ''}<span class="price" style="font-size:14px">${fmt(unit(l))}</span><div class="row" style="margin-top:6px"><div class="stepper"><button data-a="cartQty" data-v="${i}" data-v2="-1" aria-label="Less">−</button><span>${l.qty}</span><button data-a="cartQty" data-v="${i}" data-v2="1" aria-label="More">+</button></div><button class="link" style="margin-left:auto;color:var(--dred)" data-a="cartRemove" data-v="${i}">Remove</button></div></div></div>`; }).join('')}</div>
   <div class="card p"><div class="row between" style="margin-bottom:10px"><b class="head" style="font-size:15px">Delivery or pickup</b><a class="link" data-a="delivery">Details</a></div>
     <div class="seg" style="margin-bottom:10px"><button class="${f.type === 'delivery' ? 'on' : ''}" data-a="cfType" data-v="delivery">${ic('truck', 'width:16px;height:16px;vertical-align:-3px')} Delivery</button><button class="${f.type === 'pickup' ? 'on' : ''}" data-a="cfType" data-v="pickup">${ic('store', 'width:16px;height:16px;vertical-align:-3px')} Pickup</button></div>
     ${f.type === 'delivery' ? `<div class="field" style="margin-bottom:8px"><label for="cz">Delivery area</label><select id="cz" data-change="cfZone">${FL.zones.filter(z => z.id !== 'pickup').map(z => `<option value="${z.id}"${z.id === f.zone ? ' selected' : ''}>${z.name} · ${fmt(z.fee)}</option>`).join('')}</select></div>
@@ -396,13 +398,13 @@ SC.order = id => {
   <div class="card p"><div class="row between"><div><span class="small mute">Order</span><div class="head" style="font-size:19px">${o.id}</div></div><span class="badge ${tagFor(o.status)}" style="font-size:13px">${statusLabel(o)}</span></div></div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Order progress</b>${timeline(steps, o.status >= 4 ? 5 : o.status, { subs })}</div>
   <div class="card p"><div class="row" style="gap:10px">${ic(o.type === 'pickup' ? 'store' : 'truck', 'width:24px;height:24px;color:var(--blue)')}<div><b>${o.type === 'pickup' ? 'Store pickup' : 'Delivery · ' + zone(o.zone).name}</b><div class="small mute">${o.type === 'pickup' ? '[Store address]' : esc(o.addr || 'Address on file')}</div></div></div></div>
-  <div class="card list-card">${o.items.map(l => { const p = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${p.img}.jpg" alt=""></div><div class="grow"><b style="font-size:13.5px;color:var(--black)">${esc(p.name)}</b><div class="small mute">Qty ${l.qty}</div></div><b>${fmt(unit(l) * l.qty)}</b></div>`; }).join('')}<div class="item"><span class="grow mute">${o.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b>${o.fee ? fmt(o.fee) : 'Free'}</b></div><div class="item"><b class="grow head">Total paid</b><b class="head price">${fmt(orderTotal(o))}</b></div></div>
+  <div class="card list-card">${o.items.map(l => { const p = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${p.img}.jpg" alt=""></div><div class="grow"><b style="font-size:13.5px;color:var(--ink)">${esc(p.name)}</b><div class="small mute">Qty ${l.qty}</div></div><b>${fmt(unit(l) * l.qty)}</b></div>`; }).join('')}<div class="item"><span class="grow mute">${o.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b>${o.fee ? fmt(o.fee) : 'Free'}</b></div><div class="item"><b class="grow head">Total paid</b><b class="head price">${fmt(orderTotal(o))}</b></div></div>
   <div class="row" style="gap:8px"><button class="btn out grow sm" data-a="toast" data-v="Calling the store…">${ic('phone')} Call store</button><button class="btn out grow sm" data-a="tab" data-v="shop">Shop again</button></div>
   ${o.status < 4 ? demoBox('See how the next order update and push notification look.', 'advOrder', o.id, 'Advance to next stage') : ''}</div>`;
 };
 
 SC.repairs = () => `
-  <div style="background:var(--blue);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Repairs done in store</h1><p style="margin:6px 0 14px;opacity:.95;font-size:14px">Appliances, TVs, power tools and car accessories. Send photos of the problem and we’ll get back to you.</p><button class="btn block" style="background:#fff;color:var(--blue)" data-a="repairNew">${ic('camera')} Book a repair</button></div>
+  <div style="background:var(--blue);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Repairs done in store</h1><p style="margin:6px 0 14px;opacity:.95;font-size:14px">Appliances, TVs, power tools and car accessories. Send photos of the problem and we’ll get back to you.</p><button class="btn block" style="background:var(--surf);color:var(--blue)" data-a="repairNew">${ic('camera')} Book a repair</button></div>
   <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Tell us what’s wrong', 'Fill in the form and add up to 4 photos.'], ['We review & call you', 'A technician confirms drop-off or pickup.'], ['Track your job', 'See each stage, approve the quote and get a push when it’s ready.']].map((s, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 2 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:${i === 2 ? '#FFF1C2' : 'var(--blue)'};color:${i === 2 ? '#7A4B00' : '#fff'};display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${s[0]}${i === 2 ? ' ' + SOON : ''}</b><div class="small mute">${s[1]}</div></div></div>`).join('')}</div></div>
   <div class="sec"><div class="sec-h"><h2>What we repair</h2></div><div class="cats">${[['appliances', 'Fridges & washers'], ['electronics', 'TVs & electronics'], ['toolbox', 'Power tools'], ['car', 'Car accessories'], ['household', 'Small appliances'], ['wrench', 'Other']].map((c, i) => `<button class="cat" data-a="repairNew" data-v="${c[1]}">${catIcon(c[0], i)}${c[1]}</button>`).join('')}</div></div>
   <div class="sec"><div class="sec-h"><h2>My repair jobs</h2><a data-a="hubOpen" data-v="repairs">See all</a></div><div class="gap8">${!S.user ? `<button class="status-card" data-a="authOpen">${ic('user', 'width:24px;height:24px;color:var(--blue)')}<b class="grow">Sign in to see your repair jobs</b>${ic('chev', 'width:18px;height:18px')}</button>` : ''}${mine(S.repairs).map(r => `<button class="lrow" data-a="repairTrack" data-v="${r.id}"><div class="mini" style="width:68px;height:60px">${r.photos[0] ? `<img src="${r.photos[0]}" alt="">` : ''}</div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge">${FL.repairStages[r.stage]}</span></div><span class="small mute">${esc(r.item)}</span><span class="small">Live job tracking ${SOON}</span></div></button>`).join('')}</div></div><div style="height:16px"></div>`;
@@ -425,7 +427,7 @@ SC['repair-new'] = () => {
 SC['repair-done'] = id => {
   const r = S.repairs.find(x => x.id === id);
   return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Repair request sent</h1><p class="mute" style="margin-bottom:12px">Reference <span class="ref">${r.id}</span></p><p style="margin-bottom:16px">Our technician will review your ${r.photos.length} photo${r.photos.length === 1 ? '' : 's'} and call you within one business day.</p>
-  <div class="gap8"><button class="btn blue block" data-a="repairTrack" data-v="${r.id}">Track this job ${SOON.replace('tag soon', 'tag soon" style="background:#fff')}</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
+  <div class="gap8"><button class="btn blue block" data-a="repairTrack" data-v="${r.id}">Track this job ${SOON.replace('tag soon', 'tag soon" style="background:var(--surf)')}</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
 };
 SC['repair-track'] = id => {
   const r = S.repairs.find(x => x.id === id);
@@ -439,7 +441,7 @@ SC['repair-track'] = id => {
 };
 
 SC.rentals = () => `
-  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Tools for rent</h1><p style="margin:6px 0 4px;opacity:.9;font-size:14px">Rent by the day. Pick your dates and send a request. We confirm by phone or push.</p><div class="small" style="margin-bottom:12px;opacity:.9">Live availability on every tool ${SOON}</div><div class="row"><button class="btn red grow" data-a="rentalPickFirst">${ic('toolbox')} Rent a tool</button><button class="btn grow" style="background:#fff;color:var(--black)" data-a="rentalRequests">My requests</button></div></div>
+  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Tools for rent</h1><p style="margin:6px 0 4px;opacity:.9;font-size:14px">Rent by the day. Pick your dates and send a request. We confirm by phone or push.</p><div class="small" style="margin-bottom:12px;opacity:.9">Live availability on every tool ${SOON}</div><div class="row"><button class="btn red grow" data-a="rentalPickFirst">${ic('toolbox')} Rent a tool</button><button class="btn grow" style="background:var(--surf);color:var(--ink)" data-a="rentalRequests">My requests</button></div></div>
   <div class="pad gap8">${FL.rentals.map(rentRow).join('')}</div>`;
 
 function calHTML(toolId) {
@@ -453,12 +455,12 @@ function calHTML(toolId) {
     cells += `<div class="${cls}" ${cls.includes(' ok') ? `data-a="calDay" data-v="${s}" role="button"` : ''}>${d}</div>`;
   }
   return `<div class="cal"><div class="ch"><button data-a="calNav" data-v="-1" aria-label="Previous month">‹</button><span>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span><button data-a="calNav" data-v="1" aria-label="Next month">›</button></div><div class="dow">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="days">${cells}</div>
-  <div class="legend"><span><i style="background:#fff;border:1px solid #ccc"></i>Available</span><span><i style="background:#eaeae7"></i>Booked</span><span><i style="background:var(--blue)"></i>Your dates</span></div></div>`;
+  <div class="legend"><span><i style="background:var(--surf);border:1px solid #ccc"></i>Available</span><span><i style="background:#eaeae7"></i>Booked</span><span><i style="background:var(--blue)"></i>Your dates</span></div></div>`;
 }
 SC.rental = id => {
   const r = rent(id); const c = S.tmp.cal; const days = c.from && c.to ? diffDays(c.from, c.to) : 0;
   return `<div class="gal"><img src="img/${r.img}.jpg" alt="${esc(r.name)}"><div class="tags"><span class="tag rent">For rent</span></div></div>
-  <div class="pd"><span class="small mute bold">${esc(r.tag)} · ${esc(r.fuel)}</span><h1>${esc(r.name)}</h1><div class="price" style="font-size:22px;margin-bottom:8px">${fmt(r.rate)} <span style="font-family:var(--body);font-size:15px;color:var(--black)">/ day</span></div><p style="margin-bottom:16px">${esc(r.desc)}</p>
+  <div class="pd"><span class="small mute bold">${esc(r.tag)} · ${esc(r.fuel)}</span><h1>${esc(r.name)}</h1><div class="price" style="font-size:22px;margin-bottom:8px">${fmt(r.rate)} <span style="font-family:var(--body);font-size:15px;color:var(--ink)">/ day</span></div><p style="margin-bottom:16px">${esc(r.desc)}</p>
     <div class="row between" style="margin-bottom:8px"><h3 style="font-size:16px">Pick your dates</h3><span class="small">Live availability ${SOON}</span></div>${calHTML(id)}
     <div class="card p gap8" style="margin:14px 0">${days ? `<div class="row between"><span>${fd(c.from)} → ${fd(c.to)}</span><b>${days} day${days > 1 ? 's' : ''}</b></div><div class="row between"><span>Rental (${days} × ${fmt(r.rate)})</span><b class="head price">${fmt(days * r.rate)}</b></div>` : '<span class="mute">Tap a start date, then an end date.</span>'}</div>
     <div class="soon-box gap8" style="margin-bottom:16px"><div class="sb-h">Deposit & late fee terms ${SOON}</div>
@@ -488,7 +490,7 @@ SC['rental-req'] = id => {
 };
 
 SC.permits = () => `
-  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><span class="tag permit" style="background:#fff;color:var(--black)">We handle the permit paperwork · quote only</span><h1 style="color:#fff;font-size:22px;margin-top:8px">Restricted items</h1><p style="margin:6px 0 0;opacity:.92;font-size:14px">These items need an import permit before they can be brought in. We handle all the paperwork: there’s no checkout here, just request a quote and we take it from there.</p></div>
+  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><span class="tag permit" style="background:var(--surf);color:var(--ink)">We handle the permit paperwork · quote only</span><h1 style="color:#fff;font-size:22px;margin-top:8px">Restricted items</h1><p style="margin:6px 0 0;opacity:.92;font-size:14px">These items need an import permit before they can be brought in. We handle all the paperwork: there’s no checkout here, just request a quote and we take it from there.</p></div>
   <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Request a quote', 'Tell us what you need.', ''], ['We confirm the permit rules', 'We reply with your price and permit steps.', ''], ['Upload your permit documents', 'Send your ID and permit forms in the app.', 1], ['Approval & ordering', 'See approval status. We order and ship with FL Logistic.', 1]].map((s, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 3 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:${s[2] ? '#FFF1C2' : 'var(--black)'};color:${s[2] ? '#7A4B00' : '#fff'};display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${s[0]}${s[2] ? ' ' + SOON : ''}</b><div class="small mute">${s[1]}</div></div></div>`).join('')}</div></div>
   <div class="sec"><div class="sec-h"><h2>Items</h2><a data-a="hubOpen" data-v="quotes">My quotes</a></div><div class="gap8">${FL.permits.map(permRow).join('')}</div></div><div style="height:16px"></div>`;
 SC.permit = id => {
@@ -508,7 +510,7 @@ SC['quote-new'] = id => {
 };
 SC['quote-done'] = id => {
   const q = S.quotes.find(x => x.id === id);
-  return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Quote requested</h1><p class="mute" style="margin-bottom:12px">Reference <span class="ref">${q.id}</span></p><p style="margin-bottom:16px">We’ll reply with a price, permit requirements and timeline for your ${esc(perm(q.item).name)}.</p><div class="gap8"><button class="btn red block" data-a="quote" data-v="${q.id}">Permit & quote status ${SOON.replace('tag soon', 'tag soon" style="background:#fff')}</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
+  return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Quote requested</h1><p class="mute" style="margin-bottom:12px">Reference <span class="ref">${q.id}</span></p><p style="margin-bottom:16px">We’ll reply with a price, permit requirements and timeline for your ${esc(perm(q.item).name)}.</p><div class="gap8"><button class="btn red block" data-a="quote" data-v="${q.id}">Permit & quote status ${SOON.replace('tag soon', 'tag soon" style="background:var(--surf)')}</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
 };
 SC.quote = id => {
   const q = S.quotes.find(x => x.id === id); const x = perm(q.item); const est = EST[x.id] * q.qty; const fr = Math.round(est * 0.12 / 100) * 100;
@@ -541,6 +543,7 @@ SC.account = () => {
   const row = (icn, t, sub, a, v) => `<button class="status-card" data-a="${a}" data-v="${v || ''}">${ic(icn, 'width:24px;height:24px;color:var(--blue)')}<div class="grow"><b>${t}</b><div class="small mute">${sub}</div></div>${ic('chev', 'width:18px;height:18px')}</button>`;
   return `<div class="pad gap12"><div class="card p row" style="gap:16px"><span class="avatar big">${esc(initials(u))}</span><div class="grow"><b class="head" style="font-size:18px;display:block">${esc(u.name)}</b><div class="small mute">${esc(u.email)}</div><div class="small mute">${esc(u.phone)}</div></div></div>
   <div class="gap8">${row('box', 'My orders', mine(S.orders).length + ' orders', 'hubOpen', 'orders')}${row('wrench', 'Repair jobs', mine(S.repairs).length + ' jobs', 'hubOpen', 'repairs')}${row('toolbox', 'Rental requests', mine(S.rentals).length + ' requests', 'hubOpen', 'rentals')}${row('doc', 'Permit quotes', mine(S.quotes).length + ' quotes', 'hubOpen', 'quotes')}${row('bell', 'Notifications', unread() + ' unread', 'bell')}</div>
+  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:6px">Appearance</b><button class="row between" style="width:100%;padding:9px 0;text-align:left" data-a="theme" role="switch" aria-checked="${THEME === 'dark'}"><span>Dark mode<br><span class="small mute">Easier on the eyes at night</span></span><span class="sw${THEME === 'dark' ? ' on' : ''}"></span></button></div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Your details</b>${field('Full name', 'tmp.pf.name', {})}${field('Mobile number', 'tmp.pf.phone', { im: 'tel' })}<button class="btn dark block sm" data-a="pfSave">Save changes</button></div>
   <button class="btn out block" data-a="signOut">Sign out</button></div>`;
 };
@@ -555,7 +558,7 @@ SC.delivery = () => `<div class="pad gap12">
 SC.notifs = () => {
   const keys = [['orders', 'Order updates'], ['repairs', 'Repair updates'], ['rentals', 'Rental confirmations'], ['quotes', 'Permit & quote updates'], ['offers', 'Offers & back-in-stock']];
   return `<div class="pad gap12">
-  <div class="card list-card">${mine(S.notifs).length ? mine(S.notifs).map(n => `<button class="item" style="width:100%;text-align:left;${n.read ? '' : 'background:#F3F9FF'}" data-a="notifOpen" data-v="${n.id}"><span class="ic" style="width:40px;height:40px;border-radius:10px;background:var(--mist);display:grid;place-items:center;flex:none;color:var(--blue)">${ic(n.icon || 'bell', 'width:22px;height:22px')}</span><div class="grow"><b style="display:block;color:var(--black);font-size:14px">${esc(n.title)}</b><span class="small mute">${esc(n.body)}</span><div class="small mute" style="margin-top:2px">${n.ago}</div></div>${n.read ? '' : '<span class="dot" style="width:9px;height:9px;border-radius:50%;background:var(--blue)"></span>'}</button>`).join('') : '<div class="empty">' + ic('bell') + '<h3>No notifications</h3></div>'}</div>
+  <div class="card list-card">${mine(S.notifs).length ? mine(S.notifs).map(n => `<button class="item" style="width:100%;text-align:left;${n.read ? '' : 'background:#F3F9FF'}" data-a="notifOpen" data-v="${n.id}"><span class="ic" style="width:40px;height:40px;border-radius:10px;background:var(--mist);display:grid;place-items:center;flex:none;color:var(--blue)">${ic(n.icon || 'bell', 'width:22px;height:22px')}</span><div class="grow"><b style="display:block;color:var(--ink);font-size:14px">${esc(n.title)}</b><span class="small mute">${esc(n.body)}</span><div class="small mute" style="margin-top:2px">${n.ago}</div></div>${n.read ? '' : '<span class="dot" style="width:9px;height:9px;border-radius:50%;background:var(--blue)"></span>'}</button>`).join('') : '<div class="empty">' + ic('bell') + '<h3>No notifications</h3></div>'}</div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:10px">Push notification settings</b>${keys.map(k => `<button class="row between" style="width:100%;padding:9px 0;text-align:left" data-a="pref" data-v="${k[0]}"><span>${k[1]}</span><span class="sw${S.prefs[k[0]] ? ' on' : ''}"></span></button>`).join('')}</div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:10px">Preview a push notification</b><div class="dayrow">${Object.keys(PUSHES).map(k => `<button class="pill" data-a="firePush" data-v="${k}">${PUSHES[k].title}</button>`).join('')}</div></div></div>`;
 };
@@ -576,8 +579,8 @@ const A = {
   runSearch: el => {
     const inp = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.input === 'sb' ? document.activeElement : null;
     const q = el && el.dataset && el.dataset.q !== undefined ? el.dataset.q : (inp ? inp.value : (S.tmp.q || '')); S.tmp.q = q; hideKb(); if (inp) inp.blur();
-    if (cur().s === 'search') { const r = $('#results'); if (r) r.innerHTML = searchResults(q); return; }
-    S.anim = 'in'; go('search');
+    if (cur().s === 'search') { const r = $('#results'); if (r) { r.innerHTML = SKRES; setTimeout(() => { if ($('#results') === r) setHTML(r, searchResults(S.tmp.q || '')); }, 260); } return; }
+    S.anim = 'in'; go('search'); { const r = $('#results'); if (r && q.trim()) { r.innerHTML = SKRES; setTimeout(() => { if ($('#results') === r) setHTML(r, searchResults(S.tmp.q || '')); }, 260); } }
   },
   authOpen: el => { S.tmp.after = null; S.tmp.au = { mode: el && el.dataset && el.dataset.v === 'up' ? 'up' : 'in', name: '', email: '', phone: '', pw: '', err: {} }; go('auth'); },
   auMode: el => { const d = S.tmp.au; d.mode = el.dataset.v; d.err = {}; render(false); renderBar(); },
@@ -601,8 +604,9 @@ const A = {
   },
   account: () => { if (!S.user) { A.authOpen({ dataset: {} }); return; } if (cur().s === 'account') return; S.tmp.pf = null; go('account'); },
   pfSave: () => { const p = S.tmp.pf; if (p.name.trim().length < 2) { toast('Please enter your name'); return; } const u = S.users.find(x => x.email === S.user.email); u.name = S.user.name = p.name.trim(); u.phone = S.user.phone = p.phone.trim(); render(false); toast('Details saved'); },
+  theme: () => { THEME = THEME === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('fl-theme', THEME); } catch (e) { } applyTheme(); render(false); },
   signOut: () => { S.user = null; S.tmp = {}; S.cart = []; TABS.forEach(t => { S.stacks[t] = [S.stacks[t][0]]; }); S.tab = 'home'; render(true); toast('You’re signed out'); },
-  searchTerm: el => { S.tmp.q = el.dataset.v; const q = $('#q'); if (q) q.value = el.dataset.v; const r = $('#results'); if (r) r.innerHTML = searchResults(el.dataset.v); $('#screen').scrollTo({ top: 0, behavior: 'smooth' }); },
+  searchTerm: el => { S.tmp.q = el.dataset.v; const q = $('#q'); if (q) q.value = el.dataset.v; const r = $('#results'); if (r) { r.innerHTML = SKRES; setTimeout(() => { if ($('#results') === r) setHTML(r, searchResults(S.tmp.q || '')); }, 260); } $('#screen').scrollTo({ top: 0, behavior: 'smooth' }); },
   category: el => { S.tmp.sort = 'feat'; S.tmp.stockOnly = false; go('category', el.dataset.v); },
   sort: el => { S.tmp.sort = el.dataset.v; render(false); },
   stockOnly: () => { S.tmp.stockOnly = !S.tmp.stockOnly; render(false); },
@@ -738,11 +742,34 @@ function renderTabs() {
   const active = mine(S.orders).filter(o => o.status < 4).length;
   $('#tabs').innerHTML = T.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}" aria-label="${t[1]}">${ic(t[2])}<span>${t[1]}</span>${t[0] === 'orders' && active ? `<span class="dot">${active}</span>` : ''}</button>`).join('');
 }
+function syncAttrs(x, y) {
+  for (const at of [...x.attributes]) if (!y.hasAttribute(at.name) && !(x.nodeName === 'IMG' && at.name === 'class')) x.removeAttribute(at.name);
+  for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value && !(x.nodeName === 'IMG' && at.name === 'class')) x.setAttribute(at.name, at.value);
+}
+function morph(a, b) {
+  const ac = [...a.childNodes], bc = [...b.childNodes];
+  bc.forEach((y, i) => {
+    const x = ac[i];
+    if (!x) { a.appendChild(y); return; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { a.replaceChild(y, x); return; }
+    if (x.nodeType !== 1) { if (x.data !== y.data) x.data = y.data; return; }
+    if (x.nodeName === 'IMG' && x.getAttribute('src') !== y.getAttribute('src')) { a.replaceChild(y, x); return; }
+    syncAttrs(x, y);
+    if (x.nodeName === 'IMG') return;
+    morph(x, y);
+    const live = document.activeElement === x;
+    if (x.nodeName === 'INPUT' && x.type !== 'file') { if (!live) { x.value = y.getAttribute('value') || ''; } x.checked = y.hasAttribute('checked'); }
+    else if (x.nodeName === 'TEXTAREA' && !live) x.value = y.textContent;
+    else if (x.nodeName === 'SELECT') { const i2 = [...y.options].findIndex(o => o.hasAttribute('selected')); if (i2 >= 0) x.selectedIndex = i2; }
+  });
+  while (a.childNodes.length > bc.length) a.removeChild(a.lastChild);
+}
+function setHTML(el, html) { const t = document.createElement(el.tagName); t.innerHTML = html; morph(el, t); }
 function render(toTop) {
   if (S.mode !== 'customer') return;
   const st = S.stacks[S.tab]; const e = st[st.length - 1]; const scr = $('#screen'); const y = scr.scrollTop;
   const fn = SC[e.s]; scr.style.scrollBehavior = 'auto';
-  scr.innerHTML = fn ? fn(e.p) : '';
+  if (toTop) scr.innerHTML = fn ? fn(e.p) : ''; else setHTML(scr, fn ? fn(e.p) : '');
   scr.scrollTop = toTop ? 0 : y; scr.style.scrollBehavior = '';
   renderBar(); renderTabs();
   if (toTop) hideKb();
@@ -820,7 +847,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target; if (!t.dataset) return;
-  if (t.dataset.input === 'sb') { S.tmp.q = t.value; if (t.dataset.sug) { const s = document.getElementById(t.dataset.sug); if (s) s.innerHTML = suggestHTML(t.value); } else { const r = $('#results'); if (r) r.innerHTML = searchResults(t.value); } return; }
+  if (t.dataset.input === 'sb') { S.tmp.q = t.value; if (t.dataset.sug) { const s = document.getElementById(t.dataset.sug); if (s) setHTML(s, suggestHTML(t.value)); } else { const r = $('#results'); if (r) setHTML(r, searchResults(t.value)); } return; }
   if (t.dataset.sinput) { FL.staffActions.sinput(t); return; }
   if (t.dataset.bind) {
     let v = t.value;
@@ -835,6 +862,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.da
 /* ---------- on-screen keyboard (desktop preview; real devices use their own) ---------- */
 const COARSE = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 let kbTarget = null;
+const SKEL = `<div class="sk-wrap"><div class="sk" style="height:300px;border-radius:0"></div><div class="pad gap12"><div class="sk" style="height:22px;width:48%"></div><div class="sk-row"><div class="sk" style="height:190px"></div><div class="sk" style="height:190px"></div></div><div class="sk" style="height:22px;width:36%"></div><div class="sk" style="height:72px"></div><div class="sk" style="height:72px"></div></div></div>`;
+const SKRES = `<div class="pad gap12 sk-wrap"><div class="sk" style="height:22px;width:40%"></div><div class="sk-row"><div class="sk" style="height:200px"></div><div class="sk" style="height:200px"></div></div></div>`;
+function boot() { $('#screen').innerHTML = SKEL; setTimeout(() => render(true), 650); }
 function buildKb() {
   const rows = ['1234567890', 'qwertyuiop', 'asdfghjkl'];
   const key = (k, cls, lbl) => `<button class="k ${cls || ''}" data-k="${k}" tabindex="-1">${lbl || k}</button>`;
@@ -854,10 +884,17 @@ document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dat
 document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.input === 'sb') setTimeout(() => { const f = document.activeElement; if (!(f && f.dataset && f.dataset.input === 'sb')) hideKb(); }, 120); });
 document.addEventListener('click', e => { if (!e.target.closest('#kb') && !e.target.closest('.search') && $('#kb').classList.contains('show')) hideKb(); });
 
+/* image skeletons: images pulse until loaded, then fade in */
+function markImg(im) { if (im.classList.contains('ok')) return; if (im.complete && im.naturalWidth) im.classList.add('ok'); else if (im.complete) im.classList.add('ok'); }
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok', 'in'); }, true);
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok'); }, true);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.tagName === 'IMG') markImg(n); else n.querySelectorAll && n.querySelectorAll('img').forEach(markImg); } }))).observe(document.body, { childList: true, subtree: true });
+document.querySelectorAll('img').forEach(markImg);
+
 /* ---------- boot ---------- */
 FL.api = { S, ic, esc, fmt, fd, fdl, prod, rent, perm, zone, push, pushCard, SOON, toast, render, TODAY, orderTotal, statusLabel, busy, ymd, dayIdx, EST };
 FL.makeStaff && FL.makeStaff(FL.api);
-buildKb(); buildGuide(); render(true);
+buildKb(); buildGuide(); applyTheme(); boot();
 // splash
 (function () {
   const sp = document.createElement('div'); sp.style.cssText = 'position:absolute;inset:0;background:#141412;z-index:90;display:grid;place-items:center;transition:opacity .5s .9s;border-radius:inherit';
