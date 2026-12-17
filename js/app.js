@@ -84,8 +84,17 @@ const S = Object.assign({
   counters: { order: 1043, repair: 2208, rental: 3311, quote: 4106 },
 }, FL.seed());
 FL.S = S;
+const DEMO = { name: 'Marcia Brown', email: 'marcia@example.com', phone: '876 555 0142', pw: 'demo1234' };
+S.user = null; S.users = [Object.assign({}, DEMO)];
+const own = () => ['orders', 'repairs', 'rentals', 'quotes', 'notifs'].forEach(k => S[k].forEach(x => { x.owner = DEMO.email; }));
+own();
+const mine = arr => S.user ? arr.filter(x => x.owner === S.user.email) : [];
+const me = () => S.user || {};
+const initials = u => u.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const first = () => (S.user ? S.user.name.split(/\s+/)[0] : '');
+const TABS = ['home', 'shop', 'repairs', 'rentals', 'orders'];
 const cur = () => S.stacks[S.tab][S.stacks[S.tab].length - 1];
-const unread = () => S.notifs.filter(n => !n.read).length;
+const unread = () => mine(S.notifs).filter(n => !n.read).length;
 const cartCount = () => S.cart.reduce((n, l) => n + l.qty, 0);
 const unit = l => { const p = prod(l.id); return p.price + (l.opt && /Wall/.test(l.opt) ? 4500 : 0); };
 const subtotal = items => items.reduce((n, l) => n + unit(l) * l.qty, 0);
@@ -104,8 +113,9 @@ const statusLabel = o => FL.orderSteps[o.type][o.status];
 function go(s, p) { S.stacks[S.tab].push({ s, p }); render(true); }
 function back() { const st = S.stacks[S.tab]; if (st.length > 1) { st.pop(); render(true); } }
 function replace(s, p) { const st = S.stacks[S.tab]; st[st.length - 1] = { s, p }; render(true); }
-function tab(t) { if (S.tab === t) { S.stacks[t] = [S.stacks[t][0]]; } S.tab = t; render(true); }
-function open(t, screens) { S.mode = 'customer'; S.tab = t; S.stacks[t] = screens.map(x => typeof x === 'string' ? { s: x } : x); closeLayer(); render(true); }
+function tab(t) { if (S.tab === t) { S.stacks[t] = [S.stacks[t][0]]; } else { S.anim = TABS.indexOf(t) > TABS.indexOf(S.tab) ? 'l' : 'r'; } S.tab = t; render(true); }
+function swipe(k) { const el = $('#screen'); el.classList.remove('anim-l', 'anim-r', 'anim-in'); void el.offsetWidth; el.classList.add('anim-' + k); }
+function open(t, screens) { S.mode = 'customer'; if (S.tab !== t) S.anim = TABS.indexOf(t) > TABS.indexOf(S.tab) ? 'l' : 'r'; S.tab = t; S.stacks[t] = screens.map(x => typeof x === 'string' ? { s: x } : x); closeLayer(); render(true); }
 function openTarget(g) {
   if (!g) return;
   const [k, id] = g;
@@ -119,6 +129,10 @@ function openTarget(g) {
     notifs: () => open('home', ['home', 'notifs']),
   };
   (m[k] || (() => { }))();
+}
+function requireAuth(next) {
+  if (S.user) return false;
+  S.tmp.after = next; S.tmp.au = { mode: 'in', name: '', email: '', phone: '', pw: '', err: {} }; go('auth'); return true;
 }
 function toast(msg, act) {
   const t = $('#toast');
@@ -134,9 +148,11 @@ function pushCard(n) {
   return `<div class="pcard"><div class="pi">${PUSH_ICON}</div><div class="pt"><div class="ph"><span>FL Home &amp; Hardware</span><span>now</span></div><b>${esc(n.title)}</b><span class="pb">${esc(n.body)}</span></div></div>`;
 }
 function push(n, silentStaff) {
-  const rec = Object.assign({ id: Date.now() + Math.random(), kind: 'order', icon: 'bell', ago: 'Just now', read: false }, n);
+  const rec = Object.assign({ id: Date.now() + Math.random(), kind: 'order', icon: 'bell', ago: 'Just now', read: false, owner: S.user ? S.user.email : '' }, n);
   S.notifs.unshift(rec);
   if (S.mode === 'customer') {
+    renderBar(); renderTabs();
+    if (S.user && rec.owner !== S.user.email) return;
     const el = $('#push');
     el.innerHTML = `<button style="width:100%" data-a="pushOpen" data-v="${rec.id}">${pushCard(rec)}</button>`;
     el.classList.add('show'); clearTimeout(push.t); push.t = setTimeout(() => el.classList.remove('show'), 5200);
@@ -194,7 +210,7 @@ function field(label, bind, o = {}) {
 function setBind(path, val) {
   const keys = path.split('.'); let o = S; keys.slice(0, -1).forEach(k => { o = o[k]; }); o[keys[keys.length - 1]] = val;
 }
-const demoBox = (txt, a, v, label) => `<div class="soon-box" style="border-color:#9aa5b1;background:#F3F6F9"><div class="sb-h">${ic('gear', 'width:18px;height:18px')} Demo control</div><p class="small mute" style="margin-bottom:8px">${txt}</p><button class="btn dark sm" data-a="${a}" data-v="${v}">${label}</button></div>`;
+const demoBox = (txt, a, v, label) => `<div class="soon-box" style="border-color:#9aa5b1;background:#F3F6F9"><div class="sb-h">${ic('gear', 'width:18px;height:18px')} Preview next update</div><p class="small mute" style="margin-bottom:8px">${txt}</p><button class="btn dark sm" data-a="${a}" data-v="${v}">${label}</button></div>`;
 const tagFor = n => ({ 0: 'k', 1: '', 2: 'y', 3: 'g', 4: 'g' }[n] || '');
 
 /* ---------- screens ---------- */
@@ -203,10 +219,11 @@ const TITLES = {
   shop: 'Shop', repairs: 'Repairs', rentals: 'Tool rentals', orders: 'My orders', cart: 'Your cart', checkout: 'Checkout', search: 'Search',
   delivery: 'Delivery & pickup', notifs: 'Notifications', 'repair-new': 'Book a repair', 'repair-done': 'Request sent',
   'repair-track': 'Repair job', 'rental-new': 'Request rental', 'rental-done': 'Request sent', 'rental-requests': 'My rental requests', 'rental-req': 'Rental request',
-  permits: 'Prohibited items', 'quote-new': 'Request a quote', 'quote-done': 'Quote requested', quote: 'Permit & quote status', confirm: 'Order placed', order: 'Order status',
-  product: 'Product', category: 'Category', rental: 'Rent a tool', permit: 'Permit item',
+  permits: 'Restricted items', 'quote-new': 'Request a quote', 'quote-done': 'Quote requested', quote: 'Permit & quote status', confirm: 'Order placed', order: 'Order status',
+  product: 'Product', category: 'Category', account: 'My account', rental: 'Rent a tool', permit: 'Permit item',
 };
 function titleOf(e) {
+  if (e.s === 'auth') return S.tmp.au && S.tmp.au.mode === 'up' ? 'Create account' : 'Sign in';
   if (e.s === 'category') return (FL.categories.find(c => c.id === e.p) || {}).name || 'Category';
   if (e.s === 'order') return 'Order ' + e.p;
   return TITLES[e.s] || 'FL Home & Hardware';
@@ -214,16 +231,16 @@ function titleOf(e) {
 
 SC.home = () => {
   const act = [];
-  S.orders.filter(o => o.status < 4).forEach(o => act.push(`<button class="status-card" data-a="order" data-v="${o.id}">${ic('box', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b class="small mute" style="display:block">Order ${o.id}</b><b>${statusLabel(o)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
-  S.repairs.filter(r => r.stage < 4).forEach(r => act.push(`<button class="status-card" data-a="repairTrack" data-v="${r.id}">${ic('wrench', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b class="small mute" style="display:block">Repair ${r.id} · ${esc(r.item)} ${SOON}</b><b>${FL.repairStages[r.stage]}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
-  S.rentals.filter(r => r.status < 3).forEach(r => act.push(`<button class="status-card" data-a="rentalReq" data-v="${r.id}">${ic('toolbox', 'width:26px;height:26px;color:var(--black)')}<div class="grow"><b class="small mute" style="display:block">Rental ${r.id} · ${esc(rent(r.tool).name)}</b><b>${FL.rentalStatus[r.status]} · ${fd(r.from)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
+  mine(S.orders).filter(o => o.status < 4).forEach(o => act.push(`<button class="status-card" data-a="order" data-v="${o.id}">${ic('box', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b class="small mute" style="display:block">Order ${o.id}</b><b>${statusLabel(o)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
+  mine(S.repairs).filter(r => r.stage < 4).forEach(r => act.push(`<button class="status-card" data-a="repairTrack" data-v="${r.id}">${ic('wrench', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b class="small mute" style="display:block">Repair ${r.id} · ${esc(r.item)} ${SOON}</b><b>${FL.repairStages[r.stage]}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
+  mine(S.rentals).filter(r => r.status < 3).forEach(r => act.push(`<button class="status-card" data-a="rentalReq" data-v="${r.id}">${ic('toolbox', 'width:26px;height:26px;color:var(--black)')}<div class="grow"><b class="small mute" style="display:block">Rental ${r.id} · ${esc(rent(r.tool).name)}</b><b>${FL.rentalStatus[r.status]} · ${fd(r.from)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
   const feat = ['e-tv65', 'p-drill', 'a-fridge', 'c-pump', 'h-fan', 'p-ladder'].map(prod);
   return `
   <div class="hero">
     <svg class="swoosh" viewBox="0 0 220 90" style="width:170px;right:6px;top:10px" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#2a8be0"/><stop offset=".5" stop-color="#016BC0"/><stop offset=".5" stop-color="#F80208"/><stop offset="1" stop-color="#F80208"/></linearGradient></defs><path d="M4 76C30 14 150 -6 216 40 168 24 82 36 4 76z" fill="url(#hg)"/></svg>
-    <div class="eyebrow">Welcome back, Marcia</div>
+    <div class="eyebrow">${S.user ? `Welcome back, ${esc(first())}` : 'Welcome to FL Home &amp; Hardware'}</div>
     <h1>BUILD. FIX.<br><em>STOCK UP.</em></h1>
-    <div class="search" style="background:#fff;margin:0 0 12px;position:relative;z-index:1;cursor:pointer" data-a="searchOpen" role="button" tabindex="0">${ic('search')}<span>Search tools, TVs, fridges…</span></div>
+    ${searchBar('hq', 'hsug', 'Search tools, TVs, fridges…', 'margin:0 0 14px;position:relative;z-index:1')}
     <div class="big3">
       <button class="shop" data-a="tab" data-v="shop"><span class="ic">${ic3('bag')}</span><span><b>Shop</b><small>Building supplies, electronics, appliances & more</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
       <button class="rep" data-a="tab" data-v="repairs"><span class="ic">${ic3('wrench')}</span><span><b>Repairs</b><small>Send photos, we fix it</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
@@ -234,21 +251,20 @@ SC.home = () => {
     <div class="hscroll">${feat.map(pcard).join('')}</div></div>
   <div class="sec sub" style="padding-top:12px"><div class="sec-h"><h2>Departments</h2><a data-a="tab" data-v="shop">Browse all</a></div>
     <div class="cats sm">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}</div></div>
-  ${act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
+  ${!S.user ? `<div class="sec"><button class="status-card" data-a="authOpen">${ic('user', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b>Sign in or create an account</b><div class="small mute">Track orders, repairs and rentals in one place</div></div>${ic('chev', 'width:18px;height:18px')}</button></div>` : act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
   <div class="sec gap12">
-    <button class="pro" data-a="permits"><span class="pro-stripe"></span><span class="pro-body"><span class="pro-ic"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#fff"/><circle cx="32" cy="32" r="19" fill="none" stroke="#F80208" stroke-width="7"/><path d="M19 45L45 19" stroke="#F80208" stroke-width="7" stroke-linecap="round"/></svg></span><span class="pro-tx"><em>Licence required</em><b>Prohibited items</b><span class="pro-p">Can’t be imported without the right licence: ACs, generators, solar batteries and more. We check the rules and handle the paperwork and freight.</span></span></span><span class="pro-cta">Check an item ${ic('chev', 'width:16px;height:16px')}</span></button>
+    <button class="pro" data-a="permits"><span class="pro-stripe"></span><span class="pro-body"><span class="pro-ic"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#fff"/><circle cx="32" cy="32" r="19" fill="none" stroke="#F80208" stroke-width="7"/><path d="M19 45L45 19" stroke="#F80208" stroke-width="7" stroke-linecap="round"/></svg></span><span class="pro-tx"><em>We handle the permits</em><b>Restricted items</b><span class="pro-p">Some items can’t be brought in without an import permit: ACs, generators, solar batteries and more. We take care of all the permit paperwork for you.</span></span></span><span class="pro-cta">Check an item ${ic('chev', 'width:16px;height:16px')}</span></button>
     <button class="status-card" data-a="delivery">${ic('truck', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b>Delivery or store pickup</b><div class="small mute">Pickup is free · delivery from ${fmt(FL.zones[1].fee)}</div></div>${ic('chev', 'width:18px;height:18px')}</button>
   </div>
   <div style="height:28px"></div>`;
 };
 
 SC.shop = () => `
-  <div class="pad" style="padding-bottom:4px"><div class="search" data-a="searchOpen" role="button" tabindex="0" style="cursor:pointer">${ic('search')}<span>Search products, tools, prohibited items</span></div></div>
+  <div class="pad" style="padding-bottom:4px">${searchBar('sq', 'ssug', 'Search products, tools, restricted items', '')}</div>
   <div class="sec" style="padding-top:10px"><div class="sec-h"><h2>Departments</h2></div>
-    <div class="cats">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="permits">${catIcon('doc', 5)}Prohibited items</button></div></div>
+    <div class="cats">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="permits">${catIcon('doc', 5)}Restricted items</button></div></div>
   <div class="sec"><div class="sec-h"><h2>All products</h2><span class="small mute">${FL.products.filter(p => !p.hidden).length} items</span></div>
-    <div class="pgrid">${FL.products.filter(p => !p.hidden).map(pcard).join('')}</div></div>
-  <div class="pad"><div class="soon-box small">Version 1 supports up to <b>100 products</b>, managed by staff in WordPress.</div></div>`;
+    <div class="pgrid">${FL.products.filter(p => !p.hidden).map(pcard).join('')}</div></div>`;
 
 SC.category = id => {
   const c = FL.categories.find(x => x.id === id); const sort = S.tmp.sort || 'feat';
@@ -261,20 +277,37 @@ SC.category = id => {
   <div class="pad" style="padding-top:6px">${list.length ? `<div class="pgrid">${list.map(pcard).join('')}</div>` : `<div class="empty">${ic('box')}<h3>Nothing here yet</h3><p>Try another filter.</p></div>`}</div>`;
 };
 
-function searchResults(q) {
-  const t = q.trim().toLowerCase();
-  if (!t) return `<div class="sec"><div class="sec-h"><h2>Popular searches</h2></div><div class="dayrow">${['TV', 'Drill', 'Fridge', 'Ladder', 'Car vacuum', 'Pressure washer', 'Air conditioner', 'Paint'].map(x => `<button class="pill" data-a="searchTerm" data-v="${x}">${x}</button>`).join('')}</div></div>
-  <div class="sec"><div class="sec-h"><h2>Quick links</h2></div><div class="gap8"><button class="status-card" data-a="tab" data-v="repairs">${ic('wrench', 'width:24px;height:24px;color:var(--blue)')}<b class="grow">Book a repair</b></button><button class="status-card" data-a="tab" data-v="rentals">${ic('toolbox', 'width:24px;height:24px')}<b class="grow">Rent a tool</b></button></div></div>`;
+function searchMatch(q) {
+  const t = q.trim().toLowerCase(); if (!t) return { ps: [], rs: [], xs: [] };
   const syn = { tv: 'television', fridge: 'refrigerator', ac: 'air conditioner', vacuum: 'vac', hoover: 'vac' };
   const words = t.split(/\s+/).map(w => syn[w] ? [w, syn[w]] : [w]);
-  const hit = s => { const hay = s.toLowerCase(); return words.every(alts => alts.some(a => hay.includes(a))); };
-  const ps = FL.products.filter(p => !p.hidden && hit([p.name, p.brand, p.desc, p.sku, FL.categories.find(c => c.id === p.cat).name].join(' ')));
-  const rs = FL.rentals.filter(r => hit([r.name, r.tag, r.desc, 'rent rental hire'].join(' ')));
-  const xs = FL.permits.filter(x => hit([x.name, x.desc, 'import permit quote'].join(' ')));
-  if (!ps.length && !rs.length && !xs.length) return `<div class="empty">${ic('search')}<h3>No results for “${esc(q)}”</h3><p style="margin-bottom:14px">Can’t find it? Staff can source it for you.</p><div class="gap8"><button class="btn red block" data-a="permits">Request a quote</button><button class="btn out block" data-a="tab" data-v="repairs">Book a repair instead</button></div></div>`;
-  return `<div class="pad gap16">${ps.length ? `<div><div class="sec-h"><h2>Products (${ps.length})</h2></div><div class="pgrid">${ps.map(pcard).join('')}</div></div>` : ''}${rs.length ? `<div><div class="sec-h"><h2>Tools for rent (${rs.length})</h2></div><div class="gap8">${rs.map(rentRow).join('')}</div></div>` : ''}${xs.length ? `<div><div class="sec-h"><h2>Prohibited items (${xs.length})</h2></div><div class="gap8">${xs.map(permRow).join('')}</div></div>` : ''}</div>`;
+  const hit = s => { const hay = s.toLowerCase(); return words.every(alts => alts.some(x => hay.includes(x))); };
+  return {
+    ps: FL.products.filter(p => !p.hidden && hit([p.name, p.brand, p.desc, p.sku, FL.categories.find(c => c.id === p.cat).name].join(' '))),
+    rs: FL.rentals.filter(r => hit([r.name, r.tag, r.desc, 'rent rental hire'].join(' '))),
+    xs: FL.permits.filter(x => hit([x.name, x.desc, 'import permit quote restricted'].join(' '))),
+  };
 }
-SC.search = () => `<div class="pad" style="background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2"><label class="search">${ic('search')}<input id="q" data-input="search" value="${esc(S.tmp.q || '')}" placeholder="Search products, tools, prohibited items" autocomplete="off" aria-label="Search"></label></div><div id="results">${searchResults(S.tmp.q || '')}</div>`;
+function searchBar(id, sug, ph, style) {
+  return `<label class="search" style="${style}">${ic('search')}<input id="${id}" data-input="sb" data-sug="${sug}" enterkeyhint="search" inputmode="search" placeholder="${esc(ph)}" autocomplete="off" aria-label="Search"></label><div id="${sug}"></div>`;
+}
+function suggestHTML(q) {
+  if (!q.trim()) return '';
+  const { ps, rs, xs } = searchMatch(q);
+  const rows = [...ps.slice(0, 3).map(p => ['product', p.id, p.name, p.img, fmt(p.price)]), ...rs.slice(0, 2).map(r => ['rental', r.id, r.name, r.img, 'For rent']), ...xs.slice(0, 1).map(x => ['permit', x.id, x.name, x.img, 'Quote only'])].slice(0, 5);
+  return `<div class="sug">${rows.map(r => `<button class="sug-row" data-a="${r[0]}" data-v="${r[1]}"><img src="img/${r[3]}.jpg" alt=""><span class="grow"><b>${esc(r[2])}</b><small>${r[4]}</small></span>${ic('chev', 'width:16px;height:16px')}</button>`).join('')}<button class="sug-all" data-a="runSearch" data-q="${esc(q)}">${ic('search', 'width:16px;height:16px')} See all results for “${esc(q)}”</button></div>`;
+}
+function searchResults(q) {
+  if (!q.trim()) return '';
+  const { ps, rs, xs } = searchMatch(q);
+  if (!ps.length && !rs.length && !xs.length) return `<div class="empty">${ic('search')}<h3>No results for “${esc(q)}”</h3><p style="margin-bottom:14px">Can’t find it? We can source it for you.</p><div class="gap8"><button class="btn red block" data-a="permits">Request a quote</button><button class="btn out block" data-a="tab" data-v="repairs">Book a repair instead</button></div></div>`;
+  return `<div class="pad gap16">${ps.length ? `<div><div class="sec-h"><h2>Products (${ps.length})</h2></div><div class="pgrid">${ps.map(pcard).join('')}</div></div>` : ''}${rs.length ? `<div><div class="sec-h"><h2>Tools for rent (${rs.length})</h2></div><div class="gap8">${rs.map(rentRow).join('')}</div></div>` : ''}${xs.length ? `<div><div class="sec-h"><h2>Restricted items (${xs.length})</h2></div><div class="gap8">${xs.map(permRow).join('')}</div></div>` : ''}</div>`;
+}
+function searchMore() {
+  return `<div class="sec"><div class="sec-h"><h2>Popular searches</h2></div><div class="dayrow">${['TV', 'Drill', 'Fridge', 'Ladder', 'Car vacuum', 'Pressure washer', 'Air conditioner', 'Paint'].map(x => `<button class="pill" data-a="searchTerm" data-v="${x}">${x}</button>`).join('')}</div></div>
+  <div class="sec"><div class="sec-h"><h2>Quick links</h2></div><div class="gap8"><button class="status-card" data-a="tab" data-v="repairs">${ic('wrench', 'width:24px;height:24px;color:var(--blue)')}<b class="grow">Book a repair</b>${ic('chev', 'width:18px;height:18px')}</button><button class="status-card" data-a="tab" data-v="rentals">${ic('toolbox', 'width:24px;height:24px')}<b class="grow">Rent a tool</b>${ic('chev', 'width:18px;height:18px')}</button></div></div><div style="height:28px"></div>`;
+}
+SC.search = () => `<div class="pad" style="background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;padding-bottom:18px"><label class="search" style="margin-bottom:0">${ic('search')}<input id="q" data-input="sb" enterkeyhint="search" inputmode="search" value="${esc(S.tmp.q || '')}" placeholder="Search products, tools, restricted items" autocomplete="off" aria-label="Search"></label></div><div id="results">${searchResults(S.tmp.q || '')}</div>${searchMore()}`;
 
 SC.product = id => {
   const p = prod(id); const qty = S.tmp.qty || 1; const rel = FL.products.filter(x => x.cat === p.cat && x.id !== p.id && !x.hidden).slice(0, 4);
@@ -302,14 +335,14 @@ SC.cart = () => {
   <div class="card p"><div class="row between" style="margin-bottom:10px"><b class="head" style="font-size:15px">Delivery or pickup</b><a class="link" data-a="delivery">Details</a></div>
     <div class="seg" style="margin-bottom:10px"><button class="${f.type === 'delivery' ? 'on' : ''}" data-a="cfType" data-v="delivery">${ic('truck', 'width:16px;height:16px;vertical-align:-3px')} Delivery</button><button class="${f.type === 'pickup' ? 'on' : ''}" data-a="cfType" data-v="pickup">${ic('store', 'width:16px;height:16px;vertical-align:-3px')} Pickup</button></div>
     ${f.type === 'delivery' ? `<div class="field" style="margin-bottom:8px"><label for="cz">Delivery area</label><select id="cz" data-change="cfZone">${FL.zones.filter(z => z.id !== 'pickup').map(z => `<option value="${z.id}"${z.id === f.zone ? ' selected' : ''}>${z.name} · ${fmt(z.fee)}</option>`).join('')}</select></div>
-    <div class="soon-box small"><div class="sb-h">Delivery fee rules ${SOON}</div>Free Kingston delivery over ${fmt(FL.freeOver)} · large-item surcharge ${fmt(FL.largeSurcharge)} each. Version 1 uses one flat fee set by staff.</div>` : `<div class="small"><b>Free</b> · ready in about 2 hours at the store counter. We’ll send a push when your order is ready.</div>`}
+    <div class="soon-box small"><div class="sb-h">Delivery fee rules ${SOON}</div>Free Kingston delivery over ${fmt(FL.freeOver)} · large-item surcharge ${fmt(FL.largeSurcharge)} each.</div>` : `<div class="small"><b>Free</b> · ready in about 2 hours at the store counter. We’ll send a push when your order is ready.</div>`}
   </div>
   <div class="card p gap8"><div class="row between"><span>Subtotal (${cartCount()} items)</span><b>${fmt(sub)}</b></div><div class="row between"><span>${f.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b>${fee ? fmt(fee) : 'Free'}</b></div><div class="hr" style="margin:2px 0"></div><div class="row between"><b class="head">Total</b><b class="head price" style="font-size:19px">${fmt(sub + fee)}</b></div><span class="small mute">Prices include GCT.</span></div>
   </div><div class="stickybar"><button class="btn red block" data-a="checkout">Checkout · ${fmt(sub + fee)}</button></div>`;
 };
 
 function co() {
-  if (!S.tmp.co) { const f = S.tmp.cf || { type: 'delivery', zone: 'kgn' }; S.tmp.co = { step: 1, type: f.type, zone: f.zone === 'pickup' ? 'kgn' : f.zone, name: 'Marcia Brown', phone: '876 555 0142', email: 'marcia@example.com', addr: '', notes: '', card: '', exp: '', cvc: '', cname: '', err: {} }; }
+  if (!S.tmp.co) { const f = S.tmp.cf || { type: 'delivery', zone: 'kgn' }; S.tmp.co = { step: 1, type: f.type, zone: f.zone === 'pickup' ? 'kgn' : f.zone, name: me().name || '', phone: me().phone || '', email: me().email || '', addr: '', notes: '', card: '', exp: '', cvc: '', cname: '', err: {} }; }
   return S.tmp.co;
 }
 SC.checkout = () => {
@@ -325,11 +358,11 @@ SC.checkout = () => {
     ${c.type === 'delivery' ? `${field('Delivery address', 'tmp.co.addr', { type: 'textarea', ph: 'Street, community, landmark', err: e.addr, msg: 'Add a delivery address' })}` : `<div class="demo-note">${ic('store', 'width:18px;height:18px;flex:none')}<span>Pickup at [Store address]. Bring ID and your order number.</span></div>`}
     ${field('Order notes (optional)', 'tmp.co.notes', { type: 'textarea', ph: 'Gate code, best time to call…' })}`;
   } else {
-    body = `<div class="demo-note" style="margin-bottom:12px">${ic('lock', 'width:18px;height:18px;flex:none')}<span>Demo only: no real payment is taken. Card checkout only in Version 1.</span></div>
+    body = `<div class="demo-note" style="margin-bottom:12px">${ic('lock', 'width:18px;height:18px;flex:none')}<span>Pay securely by card.</span></div>
     ${field('Card number', 'tmp.co.card', { im: 'numeric', ph: '4242 4242 4242 4242', max: 19, err: e.card, msg: 'Enter a valid card number' })}
     <div class="two">${field('Expiry', 'tmp.co.exp', { ph: 'MM/YY', max: 5, im: 'numeric', err: e.exp, msg: 'MM/YY' })}${field('CVC', 'tmp.co.cvc', { ph: '123', max: 4, im: 'numeric', err: e.cvc, msg: '3–4 digits' })}</div>
     ${field('Name on card', 'tmp.co.cname', { err: e.cname })}
-    <button class="btn ghost sm" data-a="testCard" style="margin-bottom:14px">Fill test card</button>
+    <button class="btn ghost sm" data-a="testCard" style="margin-bottom:14px">Use sample card</button>
     <div class="card p gap8"><b class="head" style="font-size:15px">Order summary</b>${S.cart.map(l => `<div class="row between small"><span>${l.qty} × ${esc(prod(l.id).name)}</span><b>${fmt(unit(l) * l.qty)}</b></div>`).join('')}<div class="hr" style="margin:2px 0"></div>
       <div class="row between small"><span>${c.type === 'pickup' ? 'Pickup' : 'Delivery · ' + zone(c.zone).name}</span><b>${fee ? fmt(fee) : 'Free'}</b></div><div class="row between"><b class="head">Total</b><b class="head price" style="font-size:19px">${fmt(sub + fee)}</b></div></div>`;
   }
@@ -345,13 +378,14 @@ SC.confirm = id => {
 };
 
 SC.orders = () => {
+  if (!S.user) return authPrompt('Sign in to see your orders, repairs, rentals and permit quotes.');
   const hub = S.tmp.hub || 'orders';
   const tabs = [['orders', 'Orders'], ['repairs', 'Repairs'], ['rentals', 'Rentals'], ['quotes', 'Permit quotes']];
   let body = '';
-  if (hub === 'orders') body = S.orders.length ? S.orders.map(o => `<button class="lrow" data-a="order" data-v="${o.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${prod(o.items[0].id).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${o.id}</b><span class="badge ${tagFor(o.status)}">${statusLabel(o)}</span></div><span class="small mute">${fdl(o.date)} · ${o.items.reduce((n, i) => n + i.qty, 0)} items · ${o.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b class="price" style="font-size:14px">${fmt(orderTotal(o))}</b></div></button>`).join('') : `<div class="empty">${ic('box')}<h3>No orders yet</h3></div>`;
-  if (hub === 'repairs') body = S.repairs.map(r => `<button class="lrow" data-a="repairTrack" data-v="${r.id}"><div class="mini" style="width:68px;height:60px">${r.photos[0] ? `<img src="${r.photos[0]}" alt="">` : ''}</div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.stage === 4 ? 'g' : ''}">${FL.repairStages[r.stage]}</span></div><span class="small mute">${esc(r.item)} · ${fdl(r.date)}</span><span class="small">Job tracking ${SOON}</span></div></button>`).join('') + `<button class="btn blue block" data-a="repairNew">${ic('wrench')} Book a repair</button>`;
-  if (hub === 'rentals') body = (S.rentals.length ? S.rentals.map(r => `<button class="lrow" data-a="rentalReq" data-v="${r.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${rent(r.tool).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.status ? 'g' : 'y'}">${FL.rentalStatus[r.status]}</span></div><span class="small mute">${esc(rent(r.tool).name)}</span><span class="small">${fd(r.from)} → ${fd(r.to)}</span></div></button>`).join('') : '') + `<button class="btn dark block" data-a="tab" data-v="rentals">${ic('toolbox')} Rent a tool</button>`;
-  if (hub === 'quotes') body = S.quotes.map(q => `<button class="lrow" data-a="quote" data-v="${q.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${perm(q.item).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${q.id}</b><span class="badge ${q.status >= 3 ? 'g' : 'y'}">${FL.quoteStatus[q.status]}</span></div><span class="small mute">${esc(perm(q.item).name)} × ${q.qty}</span><span class="small">Permit status ${SOON}</span></div></button>`).join('') + `<button class="btn red block" data-a="permits">${ic('doc')} Request a quote</button>`;
+  if (hub === 'orders') body = mine(S.orders).length ? mine(S.orders).map(o => `<button class="lrow" data-a="order" data-v="${o.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${prod(o.items[0].id).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${o.id}</b><span class="badge ${tagFor(o.status)}">${statusLabel(o)}</span></div><span class="small mute">${fdl(o.date)} · ${o.items.reduce((n, i) => n + i.qty, 0)} items · ${o.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b class="price" style="font-size:14px">${fmt(orderTotal(o))}</b></div></button>`).join('') : `<div class="empty">${ic('box')}<h3>No orders yet</h3></div>`;
+  if (hub === 'repairs') body = mine(S.repairs).map(r => `<button class="lrow" data-a="repairTrack" data-v="${r.id}"><div class="mini" style="width:68px;height:60px">${r.photos[0] ? `<img src="${r.photos[0]}" alt="">` : ''}</div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.stage === 4 ? 'g' : ''}">${FL.repairStages[r.stage]}</span></div><span class="small mute">${esc(r.item)} · ${fdl(r.date)}</span><span class="small">Job tracking ${SOON}</span></div></button>`).join('') + `<button class="btn blue block" data-a="repairNew">${ic('wrench')} Book a repair</button>`;
+  if (hub === 'rentals') body = (mine(S.rentals).length ? mine(S.rentals).map(r => `<button class="lrow" data-a="rentalReq" data-v="${r.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${rent(r.tool).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.status ? 'g' : 'y'}">${FL.rentalStatus[r.status]}</span></div><span class="small mute">${esc(rent(r.tool).name)}</span><span class="small">${fd(r.from)} → ${fd(r.to)}</span></div></button>`).join('') : '') + `<button class="btn dark block" data-a="tab" data-v="rentals">${ic('toolbox')} Rent a tool</button>`;
+  if (hub === 'quotes') body = mine(S.quotes).map(q => `<button class="lrow" data-a="quote" data-v="${q.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${perm(q.item).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${q.id}</b><span class="badge ${q.status >= 3 ? 'g' : 'y'}">${FL.quoteStatus[q.status]}</span></div><span class="small mute">${esc(perm(q.item).name)} × ${q.qty}</span><span class="small">Permit status ${SOON}</span></div></button>`).join('') + `<button class="btn red block" data-a="permits">${ic('doc')} Request a quote</button>`;
   return `<div class="pill-row" style="padding-top:12px">${tabs.map(t => `<button class="pill${hub === t[0] ? ' on' : ''}" data-a="hub" data-v="${t[0]}">${t[1]}</button>`).join('')}</div><div class="pad gap8">${body}</div>`;
 };
 
@@ -364,14 +398,14 @@ SC.order = id => {
   <div class="card p"><div class="row" style="gap:10px">${ic(o.type === 'pickup' ? 'store' : 'truck', 'width:24px;height:24px;color:var(--blue)')}<div><b>${o.type === 'pickup' ? 'Store pickup' : 'Delivery · ' + zone(o.zone).name}</b><div class="small mute">${o.type === 'pickup' ? '[Store address]' : esc(o.addr || 'Address on file')}</div></div></div></div>
   <div class="card list-card">${o.items.map(l => { const p = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${p.img}.jpg" alt=""></div><div class="grow"><b style="font-size:13.5px;color:var(--black)">${esc(p.name)}</b><div class="small mute">Qty ${l.qty}</div></div><b>${fmt(unit(l) * l.qty)}</b></div>`; }).join('')}<div class="item"><span class="grow mute">${o.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b>${o.fee ? fmt(o.fee) : 'Free'}</b></div><div class="item"><b class="grow head">Total paid</b><b class="head price">${fmt(orderTotal(o))}</b></div></div>
   <div class="row" style="gap:8px"><button class="btn out grow sm" data-a="toast" data-v="Calling the store…">${ic('phone')} Call store</button><button class="btn out grow sm" data-a="tab" data-v="shop">Shop again</button></div>
-  ${o.status < 4 ? demoBox('Pretend staff just moved this order forward in WordPress. The customer gets a push.', 'advOrder', o.id, 'Advance to next stage') : ''}</div>`;
+  ${o.status < 4 ? demoBox('See how the next order update and push notification look.', 'advOrder', o.id, 'Advance to next stage') : ''}</div>`;
 };
 
 SC.repairs = () => `
   <div style="background:var(--blue);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Repairs done in store</h1><p style="margin:6px 0 14px;opacity:.95;font-size:14px">Appliances, TVs, power tools and car accessories. Send photos of the problem and we’ll get back to you.</p><button class="btn block" style="background:#fff;color:var(--blue)" data-a="repairNew">${ic('camera')} Book a repair</button></div>
   <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Tell us what’s wrong', 'Fill in the form and add up to 4 photos.'], ['We review & call you', 'A technician confirms drop-off or pickup.'], ['Track your job', 'See each stage, approve the quote and get a push when it’s ready.']].map((s, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 2 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:${i === 2 ? '#FFF1C2' : 'var(--blue)'};color:${i === 2 ? '#7A4B00' : '#fff'};display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${s[0]}${i === 2 ? ' ' + SOON : ''}</b><div class="small mute">${s[1]}</div></div></div>`).join('')}</div></div>
   <div class="sec"><div class="sec-h"><h2>What we repair</h2></div><div class="cats">${[['appliances', 'Fridges & washers'], ['electronics', 'TVs & electronics'], ['toolbox', 'Power tools'], ['car', 'Car accessories'], ['household', 'Small appliances'], ['wrench', 'Other']].map((c, i) => `<button class="cat" data-a="repairNew" data-v="${c[1]}">${catIcon(c[0], i)}${c[1]}</button>`).join('')}</div></div>
-  <div class="sec"><div class="sec-h"><h2>My repair jobs</h2><a data-a="hubOpen" data-v="repairs">See all</a></div><div class="gap8">${S.repairs.map(r => `<button class="lrow" data-a="repairTrack" data-v="${r.id}"><div class="mini" style="width:68px;height:60px">${r.photos[0] ? `<img src="${r.photos[0]}" alt="">` : ''}</div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge">${FL.repairStages[r.stage]}</span></div><span class="small mute">${esc(r.item)}</span><span class="small">Live job tracking ${SOON}</span></div></button>`).join('')}</div></div><div style="height:16px"></div>`;
+  <div class="sec"><div class="sec-h"><h2>My repair jobs</h2><a data-a="hubOpen" data-v="repairs">See all</a></div><div class="gap8">${!S.user ? `<button class="status-card" data-a="authOpen">${ic('user', 'width:24px;height:24px;color:var(--blue)')}<b class="grow">Sign in to see your repair jobs</b>${ic('chev', 'width:18px;height:18px')}</button>` : ''}${mine(S.repairs).map(r => `<button class="lrow" data-a="repairTrack" data-v="${r.id}"><div class="mini" style="width:68px;height:60px">${r.photos[0] ? `<img src="${r.photos[0]}" alt="">` : ''}</div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge">${FL.repairStages[r.stage]}</span></div><span class="small mute">${esc(r.item)}</span><span class="small">Live job tracking ${SOON}</span></div></button>`).join('')}</div></div><div style="height:16px"></div>`;
 
 const RP_ITEMS = ['Refrigerator', 'Washing machine', 'TV', 'Microwave', 'Power tool', 'Car accessory', 'Small appliance', 'Other'];
 SC['repair-new'] = () => {
@@ -396,16 +430,16 @@ SC['repair-done'] = id => {
 SC['repair-track'] = id => {
   const r = S.repairs.find(x => x.id === id);
   return `<div class="pad gap12">
-  <div class="soon-box"><div class="sb-h">Repair job tracking ${SOON}</div><span class="small">Not in Version 1. Customers will see each stage, approve quotes and get a push when the repair is ready.</span></div>
+  <div class="soon-box"><div class="sb-h">Repair job tracking ${SOON}</div><span class="small">Follow each stage, approve your quote and get a push when your repair is ready.</span></div>
   <div class="card p"><div class="row between"><div><span class="small mute">Job</span><div class="head" style="font-size:19px">${r.id}</div></div><span class="badge ${r.stage === 4 ? 'g' : ''}">${FL.repairStages[r.stage]}</span></div><div class="small mute" style="margin-top:6px">${esc(r.item)}${r.brand ? ' · ' + esc(r.brand) : ''} · ${r.mode === 'dropoff' ? 'Drop-off' : 'Collection'}</div></div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Progress</b>${timeline(FL.repairStages, r.stage >= 4 ? 5 : r.stage, { subs: FL.repairStages.map((s, i) => i < r.stage ? 'Done' : i === r.stage ? 'Updated just now' : '') })}</div>
   ${r.stage >= 2 ? `<div class="card p"><div class="row between"><b>Repair quote</b><b class="head price">${fmt(r.quote || 12500)}</b></div><div class="small mute" style="margin:4px 0 10px">Compressor start relay + labour. 90-day repair warranty.</div>${r.approved ? '<span class="badge g">Quote approved</span>' : `<div class="row"><button class="btn red sm grow" data-a="approveQuote" data-v="${r.id}">Approve quote</button><button class="btn out sm grow" data-a="toast" data-v="Declined (demo)">Decline</button></div>`}</div>` : ''}
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:8px">Your photos</b><div class="thumbs" style="margin:0">${r.photos.map(p => `<div class="th"><img src="${p}" alt=""></div>`).join('')}</div><p class="small" style="margin-top:8px">“${esc(r.issue)}”</p></div>
-  ${r.stage < 4 ? demoBox('Pretend the workshop moved this job along. The customer gets a push.', 'advRepair', r.id, 'Advance to next stage') : ''}</div>`;
+  ${r.stage < 4 ? demoBox('See how the next repair update and push notification look.', 'advRepair', r.id, 'Advance to next stage') : ''}</div>`;
 };
 
 SC.rentals = () => `
-  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Tools for rent</h1><p style="margin:6px 0 4px;opacity:.9;font-size:14px">Rent by the day. Pick your dates and send a request. Staff confirm by phone or push.</p><div class="small" style="margin-bottom:12px;opacity:.9">Live availability on every tool ${SOON}</div><div class="row"><button class="btn red grow" data-a="rentalPickFirst">${ic('toolbox')} Rent a tool</button><button class="btn grow" style="background:#fff;color:var(--black)" data-a="rentalRequests">My requests</button></div></div>
+  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Tools for rent</h1><p style="margin:6px 0 4px;opacity:.9;font-size:14px">Rent by the day. Pick your dates and send a request. We confirm by phone or push.</p><div class="small" style="margin-bottom:12px;opacity:.9">Live availability on every tool ${SOON}</div><div class="row"><button class="btn red grow" data-a="rentalPickFirst">${ic('toolbox')} Rent a tool</button><button class="btn grow" style="background:#fff;color:var(--black)" data-a="rentalRequests">My requests</button></div></div>
   <div class="pad gap8">${FL.rentals.map(rentRow).join('')}</div>`;
 
 function calHTML(toolId) {
@@ -428,45 +462,45 @@ SC.rental = id => {
     <div class="row between" style="margin-bottom:8px"><h3 style="font-size:16px">Pick your dates</h3><span class="small">Live availability ${SOON}</span></div>${calHTML(id)}
     <div class="card p gap8" style="margin:14px 0">${days ? `<div class="row between"><span>${fd(c.from)} → ${fd(c.to)}</span><b>${days} day${days > 1 ? 's' : ''}</b></div><div class="row between"><span>Rental (${days} × ${fmt(r.rate)})</span><b class="head price">${fmt(days * r.rate)}</b></div>` : '<span class="mute">Tap a start date, then an end date.</span>'}</div>
     <div class="soon-box gap8" style="margin-bottom:16px"><div class="sb-h">Deposit & late fee terms ${SOON}</div>
-      <div class="row between small"><span>Refundable deposit</span><b>${fmt(r.deposit)}</b></div><div class="row between small"><span>Late return fee</span><b>${fmt(r.late)} / day</b></div><div class="small mute">Version 1: staff explain deposit and late fees on the confirmation call. Collected at pickup.</div></div>
+      <div class="row between small"><span>Refundable deposit</span><b>${fmt(r.deposit)}</b></div><div class="row between small"><span>Late return fee</span><b>${fmt(r.late)} / day</b></div><div class="small mute">We’ll go over deposit and late fees when we confirm your booking. Deposit is collected at pickup.</div></div>
     <h3 style="font-size:15px;margin-bottom:6px">What you’ll need</h3><ul class="small" style="padding-left:18px;margin-bottom:8px;display:grid;gap:3px"><li>Valid photo ID (driver’s licence, passport or national ID)</li><li>Vehicle suitable to carry the tool, or ask for delivery</li><li>Return clean and on time to avoid extra charges</li></ul></div>
   <div class="stickybar"><div style="min-width:86px"><div class="small mute">${days ? days + ' day' + (days > 1 ? 's' : '') : 'From'}</div><b class="head">${fmt(days ? days * r.rate : r.rate)}</b></div><button class="btn red grow" data-a="rentalNext" data-v="${r.id}">${days ? 'Request this tool' : 'Choose dates'}</button></div>`;
 };
 SC['rental-new'] = id => {
-  const r = rent(id); const c = S.tmp.cal; const days = diffDays(c.from, c.to); const d = S.tmp.rt || (S.tmp.rt = { mode: 'pickup', name: 'Marcia Brown', phone: '876 555 0142', idt: 'Driver’s licence', notes: '', err: {} }); const e = d.err || {};
+  const r = rent(id); const c = S.tmp.cal; const days = diffDays(c.from, c.to); const d = S.tmp.rt || (S.tmp.rt = { mode: 'pickup', name: me().name || '', phone: me().phone || '', idt: 'Driver’s licence', notes: '', err: {} }); const e = d.err || {};
   return `<div class="pad"><div class="card p row" style="margin-bottom:14px;gap:12px"><div class="mini" style="width:72px;height:62px"><img src="img/${r.img}.jpg" alt=""></div><div class="grow"><b style="display:block">${esc(r.name)}</b><div class="small mute">${fd(c.from)} → ${fd(c.to)} · ${days} day${days > 1 ? 's' : ''}</div><b class="price" style="font-size:15px">${fmt(days * r.rate)}</b></div><button class="link" data-a="back">Edit</button></div>
   <div class="field"><label>Pickup or delivery?</label><div class="gap8"><button class="radio${d.mode === 'pickup' ? ' on' : ''}" data-a="rtMode" data-v="pickup"><span class="rd"></span><span class="grow"><b>Pick up in store</b><div class="small mute">Free · bring ID</div></span></button><button class="radio${d.mode === 'delivery' ? ' on' : ''}" data-a="rtMode" data-v="delivery"><span class="rd"></span><span class="grow"><b>Deliver to me</b><div class="small mute">Fee from ${fmt(FL.zones[1].fee)} · confirmed on call ${SOON}</div></span></button></div></div>
   ${field('Your name', 'tmp.rt.name', { err: e.name })}${field('Mobile number', 'tmp.rt.phone', { im: 'tel', err: e.phone })}${field('Photo ID you’ll bring', 'tmp.rt.idt', { type: 'select', opts: ['Driver’s licence', 'Passport', 'National ID'] })}${field('Notes (optional)', 'tmp.rt.notes', { type: 'textarea', ph: 'Job type, delivery address…' })}
-  <div class="soon-box small"><div class="sb-h">Deposit ${SOON}</div>Deposit of <b>${fmt(r.deposit)}</b> is collected at pickup for now. Online deposit payment is planned for a later version.</div></div>
+  <div class="soon-box small"><div class="sb-h">Deposit ${SOON}</div>Deposit of <b>${fmt(r.deposit)}</b> is collected at pickup. Online deposit payment is coming soon.</div></div>
   <div class="stickybar"><button class="btn red block" data-a="rtSubmit">Send rental request</button></div>`;
 };
 SC['rental-done'] = id => {
   const r = S.rentals.find(x => x.id === id);
-  return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Request received</h1><p class="mute" style="margin-bottom:10px">Reference <span class="ref">${r.id}</span></p><p style="margin-bottom:6px"><b>${esc(rent(r.tool).name)}</b></p><p class="mute" style="margin-bottom:16px">${fd(r.from)} → ${fd(r.to)}<br>Staff will confirm availability and send you a push.</p><div class="gap8"><button class="btn dark block" data-a="rentalReq" data-v="${r.id}">View request</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
+  return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Request received</h1><p class="mute" style="margin-bottom:10px">Reference <span class="ref">${r.id}</span></p><p style="margin-bottom:6px"><b>${esc(rent(r.tool).name)}</b></p><p class="mute" style="margin-bottom:16px">${fd(r.from)} → ${fd(r.to)}<br>We’ll confirm availability and send you a push.</p><div class="gap8"><button class="btn dark block" data-a="rentalReq" data-v="${r.id}">View request</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
 };
-SC['rental-requests'] = () => `<div class="pad gap8">${S.rentals.length ? S.rentals.map(r => `<button class="lrow" data-a="rentalReq" data-v="${r.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${rent(r.tool).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.status ? 'g' : 'y'}">${FL.rentalStatus[r.status]}</span></div><span class="small mute">${esc(rent(r.tool).name)}</span><span class="small">${fd(r.from)} → ${fd(r.to)}</span></div></button>`).join('') : `<div class="empty">${ic('toolbox')}<h3>No rental requests</h3></div>`}<button class="btn dark block" data-a="tab" data-v="rentals">${ic('toolbox')} Rent a tool</button></div>`;
+SC['rental-requests'] = () => !S.user ? authPrompt('Sign in to see your rental requests.') : `<div class="pad gap8">${mine(S.rentals).length ? mine(S.rentals).map(r => `<button class="lrow" data-a="rentalReq" data-v="${r.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${rent(r.tool).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.status ? 'g' : 'y'}">${FL.rentalStatus[r.status]}</span></div><span class="small mute">${esc(rent(r.tool).name)}</span><span class="small">${fd(r.from)} → ${fd(r.to)}</span></div></button>`).join('') : `<div class="empty">${ic('toolbox')}<h3>No rental requests</h3></div>`}<button class="btn dark block" data-a="tab" data-v="rentals">${ic('toolbox')} Rent a tool</button></div>`;
 SC['rental-req'] = id => {
   const q = S.rentals.find(x => x.id === id); const r = rent(q.tool); const days = diffDays(q.from, q.to);
   return `<div class="pad gap12"><div class="card p"><div class="row between"><div><span class="small mute">Request</span><div class="head" style="font-size:19px">${q.id}</div></div><span class="badge ${q.status ? 'g' : 'y'}">${FL.rentalStatus[q.status]}</span></div><div class="row" style="margin-top:10px"><div class="mini"><img src="img/${r.img}.jpg" alt=""></div><div><b>${esc(r.name)}</b><div class="small mute">${fd(q.from)} → ${fd(q.to)} · ${days} day${days > 1 ? 's' : ''} · ${q.mode === 'pickup' ? 'Pickup' : 'Delivery'}</div></div></div></div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Status</b>${timeline(FL.rentalStatus, q.status >= 3 ? 4 : q.status)}</div>
   <div class="card p gap8"><div class="row between"><span>Rental total</span><b>${fmt(days * r.rate)}</b></div><div class="soon-box gap8"><div class="sb-h">Deposit & late fees ${SOON}</div><div class="row between small"><span>Deposit ${q.status >= 2 ? '(held)' : '(due at pickup)'}</span><b>${fmt(r.deposit)}</b></div><div class="row between small"><span>Late fee if returned after ${fd(q.to)}</span><b>${fmt(r.late)} / day</b></div><button class="btn ghost sm" data-a="payDeposit">Pay deposit online</button></div></div>
-  ${q.status < 3 ? demoBox('Pretend staff confirmed / handed over / received the tool.', 'advRental', q.id, 'Advance to next status') : ''}</div>`;
+  ${q.status < 3 ? demoBox('See how the next rental update and push notification look.', 'advRental', q.id, 'Advance to next status') : ''}</div>`;
 };
 
 SC.permits = () => `
-  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><span class="tag permit" style="background:#fff;color:var(--black)">Licence required · quote only</span><h1 style="color:#fff;font-size:22px;margin-top:8px">Prohibited items</h1><p style="margin:6px 0 0;opacity:.92;font-size:14px">These items can’t be imported without adequate licensing. There’s no checkout here: request a quote and we guide you through each licensing step.</p></div>
-  <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Request a quote', 'Tell us what you need.', ''], ['We confirm licence rules', 'Staff reply with price & licence steps.', ''], ['Upload your licence documents', 'Send ID and licence forms in the app.', 1], ['Approval & ordering', 'See approval status. We order and ship with FL Logistic.', 1]].map((s, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 3 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:${s[2] ? '#FFF1C2' : 'var(--black)'};color:${s[2] ? '#7A4B00' : '#fff'};display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${s[0]}${s[2] ? ' ' + SOON : ''}</b><div class="small mute">${s[1]}</div></div></div>`).join('')}</div></div>
+  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><span class="tag permit" style="background:#fff;color:var(--black)">We handle the permit paperwork · quote only</span><h1 style="color:#fff;font-size:22px;margin-top:8px">Restricted items</h1><p style="margin:6px 0 0;opacity:.92;font-size:14px">These items need an import permit before they can be brought in. We handle all the paperwork: there’s no checkout here, just request a quote and we take it from there.</p></div>
+  <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Request a quote', 'Tell us what you need.', ''], ['We confirm the permit rules', 'We reply with your price and permit steps.', ''], ['Upload your permit documents', 'Send your ID and permit forms in the app.', 1], ['Approval & ordering', 'See approval status. We order and ship with FL Logistic.', 1]].map((s, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 3 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:${s[2] ? '#FFF1C2' : 'var(--black)'};color:${s[2] ? '#7A4B00' : '#fff'};display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${s[0]}${s[2] ? ' ' + SOON : ''}</b><div class="small mute">${s[1]}</div></div></div>`).join('')}</div></div>
   <div class="sec"><div class="sec-h"><h2>Items</h2><a data-a="hubOpen" data-v="quotes">My quotes</a></div><div class="gap8">${FL.permits.map(permRow).join('')}</div></div><div style="height:16px"></div>`;
 SC.permit = id => {
   const x = perm(id);
   return `<div class="gal"><img src="img/${x.img}.jpg" alt="${esc(x.name)}"><div class="tags"><span class="tag permit">Quote only</span></div></div>
   <div class="pd"><span class="small mute bold">${x.permit}</span><h1>${esc(x.name)}</h1><div class="price" style="font-size:20px;margin-bottom:8px">${x.est} <span class="small mute" style="font-family:var(--body);font-weight:600">estimate, final quote on request</span></div><p style="margin-bottom:14px">${esc(x.desc)}</p>
-    <div class="card p gap8" style="margin-bottom:14px"><div class="row" style="gap:10px">${ic('shield', 'width:24px;height:24px;color:var(--dred)')}<b>Permit information</b></div><ul class="small" style="padding-left:18px;display:grid;gap:4px"><li>Typical lead time: <b>${x.lead}</b></li><li>You’ll need a valid ID and TRN</li><li>Staff confirm which permits apply to this exact model</li><li>Freight from the southeastern US with FL Logistic Excel</li></ul></div>
-    <div class="soon-box gap8"><div class="sb-h">Permit upload & approval status ${SOON}</div><span class="small">After your quote, upload permit documents and follow approval in the app. For Version 1, staff collect documents by phone or email.</span></div></div>
+    <div class="card p gap8" style="margin-bottom:14px"><div class="row" style="gap:10px">${ic('shield', 'width:24px;height:24px;color:var(--dred)')}<b>Permit information</b></div><ul class="small" style="padding-left:18px;display:grid;gap:4px"><li>Typical lead time: <b>${x.lead}</b></li><li>You’ll need a valid ID and TRN</li><li>We confirm which permits apply to this exact model</li><li>Freight from the southeastern US with FL Logistic Excel</li></ul></div>
+    <div class="soon-box gap8"><div class="sb-h">Permit upload & approval status ${SOON}</div><span class="small">After your quote, upload permit documents and follow approval in the app. Until then, we collect documents by phone or email.</span></div></div>
   <div class="stickybar"><div style="min-width:86px"><div class="small mute">No checkout</div><b class="head">Quote only</b></div><button class="btn red grow" data-a="quoteNew" data-v="${x.id}">Request a quote</button></div>`;
 };
 SC['quote-new'] = id => {
-  const x = perm(id); const d = S.tmp.qt || (S.tmp.qt = { item: id, qty: 1, note: '', name: 'Marcia Brown', phone: '876 555 0142', email: 'marcia@example.com', err: {} }); const e = d.err || {};
+  const x = perm(id); const d = S.tmp.qt || (S.tmp.qt = { item: id, qty: 1, note: '', name: me().name || '', phone: me().phone || '', email: me().email || '', err: {} }); const e = d.err || {};
   return `<div class="pad"><div class="card p row" style="margin-bottom:14px;gap:12px"><div class="mini" style="width:72px;height:62px"><img src="img/${x.img}.jpg" alt=""></div><div class="grow"><b>${esc(x.name)}</b><div class="small mute">${x.permit}</div></div></div>
   <div class="field"><label>Quantity</label><div class="stepper" style="width:max-content"><button data-a="qtQty" data-v="-1">−</button><span>${d.qty}</span><button data-a="qtQty" data-v="1">+</button></div></div>
   ${field('Model, size or capacity', 'tmp.qt.note', { type: 'textarea', ph: 'e.g. 12,000 BTU for a bedroom, white', err: e.note, msg: 'Tell us what you need' })}${field('Your name', 'tmp.qt.name', { err: e.name })}${field('Mobile number', 'tmp.qt.phone', { im: 'tel', err: e.phone })}${field('Email', 'tmp.qt.email', { type: 'email' })}
@@ -474,32 +508,54 @@ SC['quote-new'] = id => {
 };
 SC['quote-done'] = id => {
   const q = S.quotes.find(x => x.id === id);
-  return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Quote requested</h1><p class="mute" style="margin-bottom:12px">Reference <span class="ref">${q.id}</span></p><p style="margin-bottom:16px">Staff will reply with a price, permit requirements and timeline for your ${esc(perm(q.item).name)}.</p><div class="gap8"><button class="btn red block" data-a="quote" data-v="${q.id}">Permit & quote status ${SOON.replace('tag soon', 'tag soon" style="background:#fff')}</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
+  return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Quote requested</h1><p class="mute" style="margin-bottom:12px">Reference <span class="ref">${q.id}</span></p><p style="margin-bottom:16px">We’ll reply with a price, permit requirements and timeline for your ${esc(perm(q.item).name)}.</p><div class="gap8"><button class="btn red block" data-a="quote" data-v="${q.id}">Permit & quote status ${SOON.replace('tag soon', 'tag soon" style="background:#fff')}</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
 };
 SC.quote = id => {
   const q = S.quotes.find(x => x.id === id); const x = perm(q.item); const est = EST[x.id] * q.qty; const fr = Math.round(est * 0.12 / 100) * 100;
-  const subs = ['Request received', 'Total and permit steps sent', 'Upload ID & permit forms', 'Approval status from staff', 'FL Logistic freight to Jamaica'].map((s, i) => i < q.status ? 'Done' : i === q.status ? s : s);
+  const subs = ['Request received', 'Total and permit steps sent', 'Upload ID & permit forms', 'Approval status from our team', 'FL Logistic freight to Jamaica'].map((s, i) => i < q.status ? 'Done' : i === q.status ? s : s);
   return `<div class="pad gap12"><div class="card p"><div class="row between"><div><span class="small mute">Quote</span><div class="head" style="font-size:19px">${q.id}</div></div><span class="badge ${q.status >= 3 ? 'g' : 'y'}">${FL.quoteStatus[q.status]}</span></div><div class="row" style="margin-top:10px"><div class="mini"><img src="img/${x.img}.jpg" alt=""></div><div><b>${esc(x.name)} × ${q.qty}</b><div class="small mute">“${esc(q.note)}”</div></div></div></div>
-  ${q.status >= 1 ? `<div class="card p gap8"><b class="head" style="font-size:15px">Your quote</b><div class="row between small"><span>Item</span><b>${fmt(est)}</b></div><div class="row between small"><span>Freight (FL Logistic)</span><b>${fmt(fr)}</b></div><div class="row between small"><span>Permit handling</span><b>${fmt(5000)}</b></div><div class="hr" style="margin:2px 0"></div><div class="row between"><b class="head">Estimated total</b><b class="head price">${fmt(est + fr + 5000)}</b></div></div>` : '<div class="demo-note">' + ic('clock', 'width:18px;height:18px;flex:none') + '<span>Staff usually reply within one business day.</span></div>'}
+  ${q.status >= 1 ? `<div class="card p gap8"><b class="head" style="font-size:15px">Your quote</b><div class="row between small"><span>Item</span><b>${fmt(est)}</b></div><div class="row between small"><span>Freight (FL Logistic)</span><b>${fmt(fr)}</b></div><div class="row between small"><span>Permit handling</span><b>${fmt(5000)}</b></div><div class="hr" style="margin:2px 0"></div><div class="row between"><b class="head">Estimated total</b><b class="head price">${fmt(est + fr + 5000)}</b></div></div>` : '<div class="demo-note">' + ic('clock', 'width:18px;height:18px;flex:none') + '<span>We usually reply within one business day.</span></div>'}
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Progress</b>${timeline(FL.quoteStatus, q.status >= 4 ? 5 : q.status, { subs, soon: [2, 3] })}</div>
   <div class="soon-box gap8"><div class="sb-h">Permit documents ${SOON}</div>${q.docs.length ? q.docs.map(d => `<div class="row small"><span class="badge ${q.status >= 3 ? 'g' : 'y'}">${q.status >= 3 ? 'Approved' : 'In review'}</span><span class="grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d)}</span></div>`).join('') : '<span class="small">No documents uploaded yet.</span>'}
     <label class="upload" for="qfile" style="padding:12px">${ic('upload')}<b>Upload permit or ID</b><div class="small mute">PDF, JPG or PNG</div></label><input class="sr" type="file" id="qfile" accept="image/*,.pdf" data-change="qtFile" data-v="${q.id}">
     <div class="row between"><span class="small bold">Approval status</span><span class="badge ${q.status >= 3 ? 'g' : q.docs.length ? 'y' : 'k'}">${q.status >= 3 ? 'Approved' : q.docs.length ? 'Pending review' : 'Waiting for documents'}</span></div></div>
-  ${q.status < 4 ? demoBox('Pretend staff moved this quote along (price sent → documents → approved → shipping).', 'advQuote', q.id, 'Advance to next stage') : ''}</div>`;
+  ${q.status < 4 ? demoBox('See how each quote and permit update looks.', 'advQuote', q.id, 'Advance to next stage') : ''}</div>`;
 };
 
+function authPrompt(msg) {
+  return `<div class="empty" style="padding-top:60px">${ic('user')}<h3>Sign in to continue</h3><p style="margin-bottom:18px">${msg}</p><div class="gap8"><button class="btn red block" data-a="authOpen">Sign in</button><button class="btn out block" data-a="authOpen" data-v="up">Create account</button></div></div>`;
+}
+SC.auth = () => {
+  const d = S.tmp.au || (S.tmp.au = { mode: 'in', name: '', email: '', phone: '', pw: '', err: {} }); const up = d.mode === 'up'; const e = d.err || {};
+  return `<div class="pad" style="padding-top:26px"><div style="text-align:center;margin-bottom:22px"><img src="img/logo-mark.jpg" alt="" style="width:86px;margin:0 auto 10px;mix-blend-mode:multiply"><h1 style="font-size:22px">${up ? 'Create your account' : 'Welcome back'}</h1><p class="mute small" style="margin-top:6px">${up ? 'Track orders, repairs and rentals, and check out faster.' : 'Sign in to check out and track your orders.'}</p></div>
+  <div class="seg"><button class="${up ? '' : 'on'}" data-a="auMode" data-v="in">Sign in</button><button class="${up ? 'on' : ''}" data-a="auMode" data-v="up">Create account</button></div>
+  ${up ? field('Full name', 'tmp.au.name', { err: e.name, ac: 'name' }) : ''}${field('Email', 'tmp.au.email', { type: 'email', err: e.email, msg: 'Enter a valid email', ac: 'email' })}${up ? field('Mobile number', 'tmp.au.phone', { im: 'tel', err: e.phone, ac: 'tel', msg: 'Enter your mobile number' }) : ''}${field('Password', 'tmp.au.pw', { type: 'password', err: e.pw, msg: up ? 'Use at least 6 characters' : 'Enter your password', ac: up ? 'new-password' : 'current-password' })}
+  ${e.form ? `<div class="demo-note" style="background:#FDE0E1;color:#9B0006;margin-bottom:14px">${ic('info', 'width:18px;height:18px;flex:none')}<span>${e.form}</span></div>` : ''}
+  <button class="btn red block" data-a="auSubmit">${up ? 'Create account' : 'Sign in'}</button>
+  ${up ? '' : `<button class="btn ghost block" style="margin-top:12px" data-a="demoLogin">Use sample account</button>`}
+  <p class="small mute" style="text-align:center;margin-top:18px">${up ? 'Already have an account? <a class="link" data-a="auMode" data-v="in">Sign in</a>' : 'New here? <a class="link" data-a="auMode" data-v="up">Create an account</a>'}</p></div>`;
+};
+SC.account = () => {
+  if (!S.user) return authPrompt('Sign in to manage your account.');
+  const u = S.user; const pf = S.tmp.pf || (S.tmp.pf = { name: u.name, phone: u.phone });
+  const row = (icn, t, sub, a, v) => `<button class="status-card" data-a="${a}" data-v="${v || ''}">${ic(icn, 'width:24px;height:24px;color:var(--blue)')}<div class="grow"><b>${t}</b><div class="small mute">${sub}</div></div>${ic('chev', 'width:18px;height:18px')}</button>`;
+  return `<div class="pad gap12"><div class="card p row" style="gap:16px"><span class="avatar big">${esc(initials(u))}</span><div class="grow"><b class="head" style="font-size:18px;display:block">${esc(u.name)}</b><div class="small mute">${esc(u.email)}</div><div class="small mute">${esc(u.phone)}</div></div></div>
+  <div class="gap8">${row('box', 'My orders', mine(S.orders).length + ' orders', 'hubOpen', 'orders')}${row('wrench', 'Repair jobs', mine(S.repairs).length + ' jobs', 'hubOpen', 'repairs')}${row('toolbox', 'Rental requests', mine(S.rentals).length + ' requests', 'hubOpen', 'rentals')}${row('doc', 'Permit quotes', mine(S.quotes).length + ' quotes', 'hubOpen', 'quotes')}${row('bell', 'Notifications', unread() + ' unread', 'bell')}</div>
+  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Your details</b>${field('Full name', 'tmp.pf.name', {})}${field('Mobile number', 'tmp.pf.phone', { im: 'tel' })}<button class="btn dark block sm" data-a="pfSave">Save changes</button></div>
+  <button class="btn out block" data-a="signOut">Sign out</button></div>`;
+};
 SC.delivery = () => `<div class="pad gap12">
   <div class="card p"><div class="row" style="gap:12px">${ic('store', 'width:30px;height:30px;color:var(--blue)')}<div class="grow"><b class="head" style="font-size:16px">Store pickup · Free</b><div class="small mute">Ready in about 2 hours. FL Home & Hardware, [Store address]. Open Mon–Sat, [hours].</div></div></div></div>
   <div class="card"><div class="row between" style="padding:14px 14px 8px"><b class="head" style="font-size:16px">${ic('truck', 'width:22px;height:22px;vertical-align:-5px;color:var(--red)')} Delivery fees</b><span>${SOON}</span></div>
     ${FL.zones.filter(z => z.id !== 'pickup').map(z => `<div class="row between" style="padding:11px 14px;border-top:1px solid var(--line)"><div><b>${z.name}</b><div class="small mute">${z.eta}</div></div><b>${fmt(z.fee)}</b></div>`).join('')}</div>
-  <div class="soon-box gap8"><div class="sb-h">Delivery fee rules ${SOON}</div><div class="small">• Free Kingston & St Andrew delivery over ${fmt(FL.freeOver)}</div><div class="small">• ${fmt(FL.largeSurcharge)} surcharge per large item (fridges, washers, ladders, plywood)</div><div class="small">• Remote areas quoted at checkout</div><div class="small mute">Version 1: staff set one delivery fee in WordPress; rules above are a preview.</div></div>
-  <div class="card p row" style="gap:12px">${ic('doc', 'width:26px;height:26px;color:var(--dred)')}<div class="small"><b>Prohibited items</b> are quoted separately and shipped with FL Logistic.</div></div>
+  <div class="soon-box gap8"><div class="sb-h">Delivery fee rules ${SOON}</div><div class="small">• Free Kingston & St Andrew delivery over ${fmt(FL.freeOver)}</div><div class="small">• ${fmt(FL.largeSurcharge)} surcharge per large item (fridges, washers, ladders, plywood)</div><div class="small">• Remote areas quoted at checkout</div></div>
+  <div class="card p row" style="gap:12px">${ic('doc', 'width:26px;height:26px;color:var(--dred)')}<div class="small"><b>Restricted items</b> are quoted separately.</div></div>
   <button class="btn red block" data-a="tab" data-v="shop">Start shopping</button></div>`;
 
 SC.notifs = () => {
   const keys = [['orders', 'Order updates'], ['repairs', 'Repair updates'], ['rentals', 'Rental confirmations'], ['quotes', 'Permit & quote updates'], ['offers', 'Offers & back-in-stock']];
   return `<div class="pad gap12">
-  <div class="card list-card">${S.notifs.length ? S.notifs.map(n => `<button class="item" style="width:100%;text-align:left;${n.read ? '' : 'background:#F3F9FF'}" data-a="notifOpen" data-v="${n.id}"><span class="ic" style="width:40px;height:40px;border-radius:10px;background:var(--mist);display:grid;place-items:center;flex:none;color:var(--blue)">${ic(n.icon || 'bell', 'width:22px;height:22px')}</span><div class="grow"><b style="display:block;color:var(--black);font-size:14px">${esc(n.title)}</b><span class="small mute">${esc(n.body)}</span><div class="small mute" style="margin-top:2px">${n.ago}</div></div>${n.read ? '' : '<span class="dot" style="width:9px;height:9px;border-radius:50%;background:var(--blue)"></span>'}</button>`).join('') : '<div class="empty">' + ic('bell') + '<h3>No notifications</h3></div>'}</div>
+  <div class="card list-card">${mine(S.notifs).length ? mine(S.notifs).map(n => `<button class="item" style="width:100%;text-align:left;${n.read ? '' : 'background:#F3F9FF'}" data-a="notifOpen" data-v="${n.id}"><span class="ic" style="width:40px;height:40px;border-radius:10px;background:var(--mist);display:grid;place-items:center;flex:none;color:var(--blue)">${ic(n.icon || 'bell', 'width:22px;height:22px')}</span><div class="grow"><b style="display:block;color:var(--black);font-size:14px">${esc(n.title)}</b><span class="small mute">${esc(n.body)}</span><div class="small mute" style="margin-top:2px">${n.ago}</div></div>${n.read ? '' : '<span class="dot" style="width:9px;height:9px;border-radius:50%;background:var(--blue)"></span>'}</button>`).join('') : '<div class="empty">' + ic('bell') + '<h3>No notifications</h3></div>'}</div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:10px">Push notification settings</b>${keys.map(k => `<button class="row between" style="width:100%;padding:9px 0;text-align:left" data-a="pref" data-v="${k[0]}"><span>${k[1]}</span><span class="sw${S.prefs[k[0]] ? ' on' : ''}"></span></button>`).join('')}</div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:10px">Preview a push notification</b><div class="dayrow">${Object.keys(PUSHES).map(k => `<button class="pill" data-a="firePush" data-v="${k}">${PUSHES[k].title}</button>`).join('')}</div></div></div>`;
 };
@@ -508,7 +564,7 @@ SC.notifs = () => {
 /* ---------- actions ---------- */
 function newRp(label) {
   const m = { 'Fridges & washers': 'Refrigerator', 'TVs & electronics': 'TV', 'Power tools': 'Power tool', 'Car accessories': 'Car accessory', 'Small appliances': 'Small appliance', Other: 'Other' };
-  S.tmp.rp = { item: m[label] || 'Refrigerator', brand: '', issue: '', photos: [], mode: 'dropoff', name: 'Marcia Brown', phone: '876 555 0142', err: {} };
+  S.tmp.rp = { item: m[label] || 'Refrigerator', brand: '', issue: '', photos: [], mode: 'dropoff', name: me().name || '', phone: me().phone || '', err: {} };
 }
 const A = {
   tab: el => { tab(el.dataset.v); },
@@ -516,8 +572,37 @@ const A = {
   overlay: (el, e) => { if (e.target === el) closeLayer(); },
   closeSheet: () => closeLayer(),
   toast: el => toast(el.dataset.v),
-  searchOpen: () => { S.tmp.q = ''; go('search'); setTimeout(() => { const q = $('#q'); q && q.focus(); }, 60); },
-  searchTerm: el => { S.tmp.q = el.dataset.v; render(false); const q = $('#q'); q && q.focus(); },
+  searchOpen: () => { S.tmp.q = ''; S.anim = 'in'; go('search'); const q = $('#q'); q && q.focus(); },
+  runSearch: el => {
+    const inp = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.input === 'sb' ? document.activeElement : null;
+    const q = el && el.dataset && el.dataset.q !== undefined ? el.dataset.q : (inp ? inp.value : (S.tmp.q || '')); S.tmp.q = q; hideKb(); if (inp) inp.blur();
+    if (cur().s === 'search') { const r = $('#results'); if (r) r.innerHTML = searchResults(q); return; }
+    S.anim = 'in'; go('search');
+  },
+  authOpen: el => { S.tmp.after = null; S.tmp.au = { mode: el && el.dataset && el.dataset.v === 'up' ? 'up' : 'in', name: '', email: '', phone: '', pw: '', err: {} }; go('auth'); },
+  auMode: el => { const d = S.tmp.au; d.mode = el.dataset.v; d.err = {}; render(false); renderBar(); },
+  demoLogin: () => { S.tmp.au.email = DEMO.email; S.tmp.au.pw = DEMO.pw; A.auSubmit(); },
+  auSubmit: () => {
+    const d = S.tmp.au, up = d.mode === 'up', err = {}; const email = d.email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) err.email = 1;
+    if (up) { if (d.name.trim().length < 2) err.name = 1; if (d.phone.replace(/\D/g, '').length < 7) err.phone = 1; if (d.pw.length < 6) err.pw = 1; } else if (!d.pw) err.pw = 1;
+    if (!Object.keys(err).length) {
+      const ex = S.users.find(u => u.email === email);
+      if (up && ex) err.form = 'An account with this email already exists. Try signing in instead.';
+      if (!up && !ex) err.form = 'We couldn’t find an account with that email. Create one to get started.';
+      if (!up && ex && ex.pw !== d.pw) err.form = 'That password doesn’t match. Please try again.';
+    }
+    d.err = err; if (Object.keys(err).length) { render(false); return; }
+    let u; if (up) { u = { name: d.name.trim(), email, phone: d.phone.trim(), pw: d.pw }; S.users.push(u); } else u = S.users.find(x => x.email === email);
+    S.user = { name: u.name, email: u.email, phone: u.phone }; S.tmp.au = null; S.tmp.pf = null;
+    const nx = S.tmp.after; S.tmp.after = null; back(); toast(up ? 'Account created. Welcome!' : 'Signed in as ' + u.name.split(' ')[0]);
+    if (up) setTimeout(() => push({ title: 'Welcome to FL Home & Hardware', body: 'Your account is ready. Orders, repairs and rentals will show up here.', icon: 'bell', kind: 'offers' }), 1600);
+    if (nx) setTimeout(() => A[nx]({ dataset: {} }), 60);
+  },
+  account: () => { if (!S.user) { A.authOpen({ dataset: {} }); return; } if (cur().s === 'account') return; S.tmp.pf = null; go('account'); },
+  pfSave: () => { const p = S.tmp.pf; if (p.name.trim().length < 2) { toast('Please enter your name'); return; } const u = S.users.find(x => x.email === S.user.email); u.name = S.user.name = p.name.trim(); u.phone = S.user.phone = p.phone.trim(); render(false); toast('Details saved'); },
+  signOut: () => { S.user = null; S.tmp = {}; S.cart = []; TABS.forEach(t => { S.stacks[t] = [S.stacks[t][0]]; }); S.tab = 'home'; render(true); toast('You’re signed out'); },
+  searchTerm: el => { S.tmp.q = el.dataset.v; const q = $('#q'); if (q) q.value = el.dataset.v; const r = $('#results'); if (r) r.innerHTML = searchResults(el.dataset.v); $('#screen').scrollTo({ top: 0, behavior: 'smooth' }); },
   category: el => { S.tmp.sort = 'feat'; S.tmp.stockOnly = false; go('category', el.dataset.v); },
   sort: el => { S.tmp.sort = el.dataset.v; render(false); },
   stockOnly: () => { S.tmp.stockOnly = !S.tmp.stockOnly; render(false); },
@@ -537,7 +622,7 @@ const A = {
   cfZone: el => { S.tmp.cf.zone = el.value; render(false); },
   notify: el => toast('We’ll push you when it’s back'),
   delivery: () => go('delivery'),
-  checkout: () => { S.tmp.co = null; co(); go('checkout'); },
+  checkout: () => { if (requireAuth('checkout')) return; S.tmp.co = null; co(); go('checkout'); },
   coType: el => { const c = co(); c.type = el.dataset.v; render(false); },
   coZone: el => { const c = co(); c.type = 'delivery'; c.zone = el.dataset.v; render(false); },
   coBack: () => { const c = co(); c.step--; c.err = {}; render(true); },
@@ -551,7 +636,7 @@ const A = {
     const b = $('#conext'); b.disabled = true; b.innerHTML = '<span class="spinner"></span> Processing…';
     setTimeout(() => {
       const items = S.cart.map(l => ({ id: l.id, qty: l.qty, opt: l.opt })); const fee = calcFee(c.type, c.zone, S.cart);
-      const o = { id: 'FL-' + (S.counters.order++), date: TODAY, status: 1, type: c.type, zone: c.type === 'pickup' ? 'pickup' : c.zone, name: c.name, phone: c.phone, addr: c.addr, items, fee, paid: true };
+      const o = { id: 'FL-' + (S.counters.order++), date: TODAY, status: 1, type: c.type, zone: c.type === 'pickup' ? 'pickup' : c.zone, name: c.name, phone: c.phone, addr: c.addr, items, fee, paid: true, owner: S.user.email };
       S.orders.unshift(o); S.cart = []; S.tmp.co = null; S.tmp.cf = null;
       const st = S.stacks[S.tab]; st.length = 1; go('confirm', o.id);
       setTimeout(() => push({ title: 'Payment confirmed', body: `Order ${o.id} is confirmed. We’re getting it ready.`, go: ['order', o.id], icon: 'check' }), 2200);
@@ -572,7 +657,8 @@ const A = {
   rpSubmit: () => {
     const d = S.tmp.rp; const err = {}; if (d.issue.trim().length < 5) err.issue = 1; if (!d.name.trim()) err.name = 1; if (d.phone.replace(/\D/g, '').length < 7) err.phone = 1;
     d.err = err; if (Object.keys(err).length) { render(false); return; }
-    const r = { id: 'RP-' + (S.counters.repair++), item: d.item, brand: d.brand, issue: d.issue, photos: d.photos.map(p => p.src), mode: d.mode, stage: 0, name: d.name, phone: d.phone, date: TODAY };
+    if (requireAuth('rpSubmit')) return;
+    const r = { id: 'RP-' + (S.counters.repair++), item: d.item, brand: d.brand, issue: d.issue, photos: d.photos.map(p => p.src), mode: d.mode, stage: 0, name: d.name, phone: d.phone, date: TODAY, owner: S.user.email };
     S.repairs.unshift(r); S.tmp.rp = null; replace('repair-done', r.id);
     setTimeout(() => push({ title: 'Repair request received', body: `${r.id} · ${r.item}. A technician will call you shortly.`, go: ['repair-track', r.id], icon: 'wrench', kind: 'repair' }), 1800);
   },
@@ -592,7 +678,8 @@ const A = {
   rtMode: el => { S.tmp.rt.mode = el.dataset.v; render(false); },
   rtSubmit: () => {
     const d = S.tmp.rt, c = S.tmp.cal; const err = {}; if (!d.name.trim()) err.name = 1; if (d.phone.replace(/\D/g, '').length < 7) err.phone = 1; d.err = err; if (Object.keys(err).length) { render(false); return; }
-    const r = { id: 'RT-' + (S.counters.rental++), tool: c.tool, from: c.from, to: c.to, mode: d.mode, status: 0, name: d.name, phone: d.phone, date: TODAY }; S.rentals.unshift(r); replace('rental-done', r.id);
+    if (requireAuth('rtSubmit')) return;
+    const r = { id: 'RT-' + (S.counters.rental++), tool: c.tool, from: c.from, to: c.to, mode: d.mode, status: 0, name: d.name, phone: d.phone, date: TODAY, owner: S.user.email }; S.rentals.unshift(r); replace('rental-done', r.id);
     setTimeout(() => push({ title: 'Rental request received', body: `${rent(r.tool).name} · ${fd(r.from)}. We’ll confirm shortly.`, go: ['rental-req', r.id], icon: 'toolbox', kind: 'rental' }), 1800);
   },
   rentalRequests: () => go('rental-requests'),
@@ -605,7 +692,8 @@ const A = {
   qtQty: el => { const d = S.tmp.qt; d.qty = Math.max(1, Math.min(9, d.qty + Number(el.dataset.v))); render(false); },
   qtSubmit: () => {
     const d = S.tmp.qt; const err = {}; if (d.note.trim().length < 3) err.note = 1; if (!d.name.trim()) err.name = 1; if (d.phone.replace(/\D/g, '').length < 7) err.phone = 1; d.err = err; if (Object.keys(err).length) { render(false); return; }
-    const q = { id: 'QT-' + (S.counters.quote++), item: d.item, qty: d.qty, note: d.note, status: 0, name: d.name, phone: d.phone, email: d.email, date: TODAY, docs: [] }; S.quotes.unshift(q); S.tmp.qt = null; replace('quote-done', q.id);
+    if (requireAuth('qtSubmit')) return;
+    const q = { id: 'QT-' + (S.counters.quote++), item: d.item, qty: d.qty, note: d.note, status: 0, name: d.name, phone: d.phone, email: d.email, date: TODAY, docs: [], owner: S.user.email }; S.quotes.unshift(q); S.tmp.qt = null; replace('quote-done', q.id);
     setTimeout(() => push({ title: 'Quote request received', body: `${q.id} · ${perm(q.item).name}. We’ll reply within one business day.`, go: ['quote', q.id], icon: 'doc', kind: 'quote' }), 1800);
   },
   quote: el => { if (S.tab !== 'orders') { S.tmp.hub = 'quotes'; open('orders', ['orders', { s: 'quote', p: el.dataset.v }]); } else go('quote', el.dataset.v); },
@@ -620,16 +708,16 @@ const A = {
   mode: el => { setMode(el.dataset.v); },
   jump: el => jump(el.dataset.v),
   hl: () => { S.hl = !S.hl; document.body.classList.toggle('hl-soon', S.hl); buildGuide(); },
-  resetDemo: () => { Object.assign(S, FL.seed(), { cart: [], tmp: {}, stacks: { home: [{ s: 'home' }], shop: [{ s: 'shop' }], repairs: [{ s: 'repairs' }], rentals: [{ s: 'rentals' }], orders: [{ s: 'orders' }] }, tab: 'home' }); closeLayer(); render(true); toast('Demo reset'); },
+  resetDemo: () => { Object.assign(S, FL.seed(), { cart: [], tmp: {}, user: null, users: [Object.assign({}, DEMO)], stacks: { home: [{ s: 'home' }], shop: [{ s: 'shop' }], repairs: [{ s: 'repairs' }], rentals: [{ s: 'rentals' }], orders: [{ s: 'orders' }] }, tab: 'home' }); own(); closeLayer(); render(true); toast('Reset'); },
 };
 function orderPush(o) {
   const s = o.status; const t = o.type;
   const m = { 1: ['Payment confirmed', 'Thanks! We’re getting your order ready.'], 2: ['Order packed', `Order ${o.id} is packed and ready.`], 3: t === 'pickup' ? ['Ready for pickup', `Order ${o.id} is ready at the counter. Bring ID.`] : ['Out for delivery', `Order ${o.id} is on its way. Expect your driver today.`], 4: t === 'pickup' ? ['Order collected', 'Thanks for shopping with FL Home & Hardware.'] : ['Delivered', `Order ${o.id} was delivered. Enjoy!`] }[s];
-  return { title: m[0], body: m[1], go: ['order', o.id], icon: s === 3 ? 'truck' : 'box', kind: 'order' };
+  return { title: m[0], body: m[1], go: ['order', o.id], icon: s === 3 ? 'truck' : 'box', kind: 'order', owner: o.owner };
 }
-function repairPush(r) { const m = ['Repair request received', 'Item received in store', 'Quote ready to approve', 'Repair in progress', 'Your repair is ready'][r.stage]; return { title: m, body: `${r.id} · ${r.item}${r.stage === 4 ? '. Collect any time before 6 pm.' : ''}`, go: ['repair-track', r.id], icon: 'wrench', kind: 'repair' }; }
-function rentalPush(q) { const m = [null, ['Rental confirmed', `${rent(q.tool).name} is booked for ${fd(q.from)}. Bring ID and deposit.`], ['Tool handed over', 'Enjoy! Please return by ' + fd(q.to) + '.'], ['Rental returned', 'Thanks! Your deposit is being released.']][q.status]; return { title: m[0], body: m[1], go: ['rental-req', q.id], icon: 'toolbox', kind: 'rental' }; }
-function quotePush(q) { const m = [null, ['Your quote is ready', `${q.id} · ${perm(q.item).name}. See price and permit steps.`], ['Permit documents needed', 'Please upload your ID and permit forms.'], ['Permit approved', `${q.id} has been approved.`], ['Shipping with FL Logistic', 'Your item is on its way from the US.']][q.status]; return { title: m[0], body: m[1], go: ['quote', q.id], icon: 'doc', kind: 'quote' }; }
+function repairPush(r) { const m = ['Repair request received', 'Item received in store', 'Quote ready to approve', 'Repair in progress', 'Your repair is ready'][r.stage]; return { title: m, body: `${r.id} · ${r.item}${r.stage === 4 ? '. Collect any time before 6 pm.' : ''}`, go: ['repair-track', r.id], icon: 'wrench', kind: 'repair', owner: r.owner }; }
+function rentalPush(q) { const m = [null, ['Rental confirmed', `${rent(q.tool).name} is booked for ${fd(q.from)}. Bring ID and deposit.`], ['Tool handed over', 'Enjoy! Please return by ' + fd(q.to) + '.'], ['Rental returned', 'Thanks! Your deposit is being released.']][q.status]; return { title: m[0], body: m[1], go: ['rental-req', q.id], icon: 'toolbox', kind: 'rental', owner: q.owner }; }
+function quotePush(q) { const m = [null, ['Your quote is ready', `${q.id} · ${perm(q.item).name}. See price and permit steps.`], ['Permit documents needed', 'Please upload your ID and permit forms.'], ['Permit approved', `${q.id} has been approved.`], ['Shipping with FL Logistic', 'Your item is on its way from the US.']][q.status]; return { title: m[0], body: m[1], go: ['quote', q.id], icon: 'doc', kind: 'quote', owner: q.owner }; }
 FL.orderPush = orderPush; FL.repairPush = repairPush; FL.rentalPush = rentalPush; FL.quotePush = quotePush;
 
 /* ---------- rendering ---------- */
@@ -637,16 +725,17 @@ function renderBar() {
   const st = S.stacks[S.tab]; const e = st[st.length - 1]; const root = st.length === 1; const bar = $('#appbar');
   const bell = `<button class="ib" data-a="bell" aria-label="Notifications">${ic('bell')}${unread() ? `<span class="dot">${unread()}</span>` : ''}</button>`;
   const cartB = `<button class="ib" data-a="cart" aria-label="Cart">${ic('cart')}${cartCount() ? `<span class="dot">${cartCount()}</span>` : ''}</button>`;
+  const userB = `<button class="ib" data-a="account" aria-label="${S.user ? 'My account' : 'Sign in'}">${S.user ? `<span class="avatar">${esc(initials(S.user))}</span>` : ic('user')}</button>`;
   if (root) {
     const t = S.tab === 'home';
-    bar.innerHTML = `<div class="brand" data-a="tab" data-v="home" role="button"><img src="img/logo-mark.jpg" alt="FL Home & Hardware logo">${t ? '<b>Home &amp;<br>Hardware</b>' : `<span class="ttl">${titleOf(e)}</span>`}</div>${t ? '' : `<button class="ib" data-a="searchOpen" aria-label="Search">${ic('search')}</button>`}${bell}${cartB}`;
+    bar.innerHTML = `<div class="brand" data-a="tab" data-v="home" role="button"><img src="img/logo-mark.jpg" alt="FL Home & Hardware logo">${t ? '<b>Home &amp;<br>Hardware</b>' : `<span class="ttl">${titleOf(e)}</span>`}</div>${t ? '' : `<button class="ib" data-a="searchOpen" aria-label="Search">${ic('search')}</button>`}${bell}${cartB}${userB}`;
   } else {
     bar.innerHTML = `<button class="ib" data-a="back" aria-label="Back">${ic('back')}</button><span class="ttl">${esc(titleOf(e))}</span>${e.s === 'search' ? '' : `<button class="ib" data-a="searchOpen" aria-label="Search">${ic('search')}</button>`}${cartB}`;
   }
 }
 function renderTabs() {
   const T = [['home', 'Home', 'home'], ['shop', 'Shop', 'bag'], ['repairs', 'Repairs', 'wrench'], ['rentals', 'Rentals', 'toolbox'], ['orders', 'Orders', 'box']];
-  const active = S.orders.filter(o => o.status < 4).length;
+  const active = mine(S.orders).filter(o => o.status < 4).length;
   $('#tabs').innerHTML = T.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}" aria-label="${t[1]}">${ic(t[2])}<span>${t[1]}</span>${t[0] === 'orders' && active ? `<span class="dot">${active}</span>` : ''}</button>`).join('');
 }
 function render(toTop) {
@@ -655,24 +744,28 @@ function render(toTop) {
   const fn = SC[e.s]; scr.style.scrollBehavior = 'auto';
   scr.innerHTML = fn ? fn(e.p) : '';
   scr.scrollTop = toTop ? 0 : y; scr.style.scrollBehavior = '';
-  renderBar(); renderTabs(); buildGuideState();
-  if (e.s === 'search' && toTop) { /* focus handled by action */ }
+  renderBar(); renderTabs();
+  if (toTop) hideKb();
+  if (S.anim) { swipe(S.anim); S.anim = null; }
 }
 
 /* ---------- guide + modes ---------- */
 const JUMPS = [
   ['Customer app', [
-    ['Home', 'home'], ['Categories', 'category'], ['Search', 'search'], ['Product page', 'product'], ['Cart', 'cart'], ['Checkout', 'checkout'], ['Delivery & pickup', 'delivery'], ['Order status', 'order'], ['Notifications', 'notifs']]],
+    ['Home', 'home'], ['Sign in / sign up', 'auth'], ['My account', 'account'], ['Categories', 'category'], ['Search', 'search'], ['Product page', 'product'], ['Cart', 'cart'], ['Checkout', 'checkout'], ['Delivery & pickup', 'delivery'], ['Order status', 'order'], ['Notifications', 'notifs']]],
   ['Repairs', [['Repair request + photos', 'repair-new'], ['Job tracking', 'repair-track', 1]]],
   ['Tool rentals', [['Tool list', 'rentals'], ['Dates & availability', 'rental', 1], ['Deposit & late fees', 'rental', 1], ['My requests', 'rental-requests']]],
   ['Permit items', [['Items & info', 'permits'], ['Quote request', 'quote-new'], ['Permit upload & approval', 'quote', 1]]],
 ];
 function jump(k) {
+  if (['order', 'repair-track', 'quote', 'rental-requests', 'checkout', 'notifs', 'account'].includes(k) && !S.user) S.user = { name: DEMO.name, email: DEMO.email, phone: DEMO.phone };
   S.mode = 'customer'; setMode('customer', true); closeLayer();
   const ensureCart = () => { if (!S.cart.length) S.cart.push({ id: 'p-drill', qty: 1, opt: null }, { id: 'a-fridge', qty: 1, opt: null }); };
   const calFor = id => { const d = new Date(); const from = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 5)); const to = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)); S.tmp.cal = { tool: id, y: d.getFullYear(), m: d.getMonth(), from, to }; };
   switch (k) {
     case 'home': open('home', ['home']); break;
+    case 'auth': S.user = null; S.tmp.au = null; S.tmp.after = null; open('home', ['home', 'auth']); break;
+    case 'account': S.tmp.pf = null; open('home', ['home', 'account']); break;
     case 'category': S.tmp.sort = 'feat'; open('shop', ['shop', { s: 'category', p: 'building' }]); break;
     case 'search': S.tmp.q = 'tv'; open('shop', ['shop', 'search']); break;
     case 'product': S.tmp.qty = 1; S.tmp.opt = null; open('shop', ['shop', { s: 'product', p: 'e-tv65' }]); break;
@@ -695,15 +788,14 @@ function jump(k) {
 function buildGuide() {
   const g = $('#guide');
   g.innerHTML = `<button class="g-close" data-a="guideToggle" aria-label="Close">×</button>
-  <div class="g-logo"><img src="img/logo-mark.jpg" alt=""><div><h1>FL Home & Hardware</h1><div class="small mute">Clickable app mockup · v1 + roadmap</div></div></div>
-  <p class="sub">Every feature in the brief is clickable. Items not in Version 1 carry a <span class="tag soon">Coming soon</span> tag. All data is placeholder.</p>
-  <div class="seg"><button class="${S.mode === 'customer' ? 'on' : ''}" data-a="mode" data-v="customer">Customer app</button><button class="${S.mode === 'staff' ? 'on' : ''}" data-a="mode" data-v="staff">Staff · WordPress</button></div>
+  <div class="g-logo"><img src="img/logo-mark.jpg" alt=""><div><h1>FL Home & Hardware</h1><div class="small mute">Interactive preview</div></div></div>
+  <p class="sub">Tap through every screen. Features marked <span class="tag soon">Coming soon</span> are on the way.</p>
+  <div class="seg"><button class="${S.mode === 'customer' ? 'on' : ''}" data-a="mode" data-v="customer">Customer app</button><button class="${S.mode === 'staff' ? 'on' : ''}" data-a="mode" data-v="staff">Store admin</button></div>
   ${JUMPS.map(sec => `<div class="g-sec">${sec[0]}</div><div class="g-list">${sec[1].map(j => `<button class="g-chip" data-a="jump" data-v="${j[1]}">${j[0]}${j[2] ? ' <span class="tag soon">Soon</span>' : ''}</button>`).join('')}</div>`).join('')}
-  <div class="g-sec">Staff view</div><div class="g-list">${[['Products', 'products'], ['Orders', 'orders'], ['Repair requests', 'repairs'], ['Rental requests', 'rentals'], ['Permit approvals', 'permits', 1], ['Stock & POS sync', 'sync', 1]].map(j => `<button class="g-chip" data-a="staffGo" data-v="${j[1]}">${j[0]}${j[2] ? ' <span class="tag soon">Soon</span>' : ''}</button>`).join('')}</div>
+  <div class="g-sec">Store admin</div><div class="g-list">${[['Products', 'products'], ['Orders', 'orders'], ['Repair requests', 'repairs'], ['Rental requests', 'rentals'], ['Permit approvals', 'permits', 1], ['Stock & POS sync', 'sync', 1]].map(j => `<button class="g-chip" data-a="staffGo" data-v="${j[1]}">${j[0]}${j[2] ? ' <span class="tag soon">Soon</span>' : ''}</button>`).join('')}</div>
   <div class="g-sec">Push notification preview</div><div class="g-push">${[['order', 'truck'], ['repair', 'wrench'], ['rental', 'toolbox'], ['quote', 'doc'], ['permit', 'shield']].map(k => `<button data-a="guidePush" data-v="${k[0]}">${ic(k[1], 'width:18px;height:18px;color:var(--blue)')}${PUSHES[k[0]].title}</button>`).join('')}</div>
   <label class="g-toggle"><span class="sw${S.hl ? ' on' : ''}" data-a="hl"></span><span data-a="hl">Highlight “Coming soon” features</span></label>
-  <div class="g-list" style="margin-top:12px"><button class="g-chip" data-a="resetDemo">Reset demo data</button></div>
-  <p class="g-note">In-house design mockup. All data is placeholder.</p>`;
+  <div class="g-list" style="margin-top:12px"><button class="g-chip" data-a="resetDemo">Reset demo data</button></div>`;
 }
 function buildGuideState() { /* guide is static except the mode/hl toggles */ }
 A.guidePush = el => { if (S.mode !== 'customer') setMode('customer'); push(Object.assign({}, PUSHES[el.dataset.v])); $('#guide').classList.remove('open'); };
@@ -728,7 +820,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target; if (!t.dataset) return;
-  if (t.dataset.input === 'search') { S.tmp.q = t.value; $('#results').innerHTML = searchResults(t.value); return; }
+  if (t.dataset.input === 'sb') { S.tmp.q = t.value; if (t.dataset.sug) { const s = document.getElementById(t.dataset.sug); if (s) s.innerHTML = suggestHTML(t.value); } else { const r = $('#results'); if (r) r.innerHTML = searchResults(t.value); } return; }
   if (t.dataset.sinput) { FL.staffActions.sinput(t); return; }
   if (t.dataset.bind) {
     let v = t.value;
@@ -738,10 +830,34 @@ document.addEventListener('input', e => {
   }
 });
 
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.input === 'sb') { e.preventDefault(); A.runSearch(); } });
+
+/* ---------- on-screen keyboard (desktop preview; real devices use their own) ---------- */
+const COARSE = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+let kbTarget = null;
+function buildKb() {
+  const rows = ['1234567890', 'qwertyuiop', 'asdfghjkl'];
+  const key = (k, cls, lbl) => `<button class="k ${cls || ''}" data-k="${k}" tabindex="-1">${lbl || k}</button>`;
+  $('#kb').innerHTML = rows.map(r => `<div class="kr">${r.split('').map(c => key(c)).join('')}</div>`).join('')
+    + `<div class="kr">${'zxcvbnm'.split('').map(c => key(c)).join('')}${key('back', 'fn', '⌫')}</div><div class="kr">${key('.', 'fn')}${key('space', 'sp', 'space')}${key('go', 'go', 'search')}</div>`;
+  $('#kb').addEventListener('mousedown', e => e.preventDefault());
+  $('#kb').addEventListener('click', e => {
+    const b = e.target.closest('.k'); if (!b || !kbTarget) return; const k = b.dataset.k; const t = kbTarget;
+    if (k === 'go') { A.runSearch(); return; }
+    t.value = k === 'back' ? t.value.slice(0, -1) : k === 'space' ? t.value + ' ' : t.value + k;
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+function showKb(t) { if (COARSE) return; kbTarget = t; $('#kb').classList.add('show'); $('#phone').classList.add('kb-open'); setTimeout(() => t.scrollIntoView({ block: 'nearest' }), 30); }
+function hideKb() { $('#kb').classList.remove('show'); $('#phone').classList.remove('kb-open'); kbTarget = null; }
+document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.input === 'sb') showKb(e.target); });
+document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.input === 'sb') setTimeout(() => { const f = document.activeElement; if (!(f && f.dataset && f.dataset.input === 'sb')) hideKb(); }, 120); });
+document.addEventListener('click', e => { if (!e.target.closest('#kb') && !e.target.closest('.search') && $('#kb').classList.contains('show')) hideKb(); });
+
 /* ---------- boot ---------- */
 FL.api = { S, ic, esc, fmt, fd, fdl, prod, rent, perm, zone, push, pushCard, SOON, toast, render, TODAY, orderTotal, statusLabel, busy, ymd, dayIdx, EST };
 FL.makeStaff && FL.makeStaff(FL.api);
-buildGuide(); render(true);
+buildKb(); buildGuide(); render(true);
 // splash
 (function () {
   const sp = document.createElement('div'); sp.style.cssText = 'position:absolute;inset:0;background:#141412;z-index:90;display:grid;place-items:center;transition:opacity .5s .9s;border-radius:inherit';
