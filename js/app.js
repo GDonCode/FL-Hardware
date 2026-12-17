@@ -51,6 +51,13 @@ const P = {
 };
 const ic = (n, st) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${st ? ` style="${st}"` : ''} aria-hidden="true">${P[n] || ''}</svg>`;
 const swoosh = (w) => `<svg class="swoosh-line" viewBox="0 0 220 40" style="width:${w || 120}px" aria-hidden="true"><defs><linearGradient id="sg${w || 120}" x1="0" x2="1"><stop offset="0" stop-color="#016BC0"/><stop offset=".5" stop-color="#016BC0"/><stop offset=".5" stop-color="#F80208"/><stop offset="1" stop-color="#F80208"/></linearGradient></defs><path d="M2 30C50 2 160 -2 218 14 160 8 60 14 2 30z" fill="url(#sg${w || 120})"/></svg>`;
+
+const IC3 = {
+  bag: '<path d="M17 24h37l4 36H13z" fill="#CFCFCF"/><path d="M14 21h36l4 36H10z" fill="#fff"/><path d="M14 21h36l1 9H13z" fill="#EDEDED"/><path d="M23 24v-6a9 9 0 0118 0v6" fill="none" stroke="#CFCFCF" stroke-width="6" stroke-linecap="round" transform="translate(3 3)"/><path d="M23 24v-6a9 9 0 0118 0v6" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+  wrench: '<g transform="translate(5 5) scale(2.3)"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" fill="#C9D9EA" stroke="#C9D9EA" stroke-width="1.2" stroke-linejoin="round" transform="translate(.9 .9)"/><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></g>',
+  toolbox: '<rect x="9" y="26" width="48" height="32" rx="6" fill="#BEBEBE"/><rect x="7" y="23" width="48" height="32" rx="6" fill="#fff"/><path d="M7 38h48v-9a6 6 0 00-6-6H13a6 6 0 00-6 6z" fill="#EDEDED"/><path d="M22 23v-4a4 4 0 014-4h10a4 4 0 014 4v4" fill="none" stroke="#fff" stroke-width="5"/><rect x="25" y="33" width="14" height="10" rx="3" fill="#BEBEBE"/><rect x="27" y="31" width="14" height="10" rx="3" fill="#fff" stroke="#D5D5D5" stroke-width="1.5"/>',
+};
+const ic3 = n => `<svg viewBox="0 0 64 64" aria-hidden="true">${IC3[n]}</svg>`;
 const catIcon = (n, i) => ic(n, 'color:' + (i % 2 ? 'var(--blue)' : 'var(--red)'));
 
 /* ---------- date helpers ---------- */
@@ -208,8 +215,8 @@ function titleOf(e) {
 SC.home = () => {
   const act = [];
   S.orders.filter(o => o.status < 4).forEach(o => act.push(`<button class="status-card" data-a="order" data-v="${o.id}">${ic('box', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b class="small mute" style="display:block">Order ${o.id}</b><b>${statusLabel(o)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
-  S.repairs.filter(r => r.stage < 4).forEach(r => act.push(`<button class="status-card" style="border-left-color:var(--red)" data-a="repairTrack" data-v="${r.id}">${ic('wrench', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b class="small mute" style="display:block">Repair ${r.id} · ${esc(r.item)} ${SOON}</b><b>${FL.repairStages[r.stage]}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
-  S.rentals.filter(r => r.status < 3).forEach(r => act.push(`<button class="status-card" style="border-left-color:var(--black)" data-a="rentalReq" data-v="${r.id}">${ic('toolbox', 'width:26px;height:26px;color:var(--black)')}<div class="grow"><b class="small mute" style="display:block">Rental ${r.id} · ${esc(rent(r.tool).name)}</b><b>${FL.rentalStatus[r.status]} · ${fd(r.from)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
+  S.repairs.filter(r => r.stage < 4).forEach(r => act.push(`<button class="status-card" data-a="repairTrack" data-v="${r.id}">${ic('wrench', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b class="small mute" style="display:block">Repair ${r.id} · ${esc(r.item)} ${SOON}</b><b>${FL.repairStages[r.stage]}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
+  S.rentals.filter(r => r.status < 3).forEach(r => act.push(`<button class="status-card" data-a="rentalReq" data-v="${r.id}">${ic('toolbox', 'width:26px;height:26px;color:var(--black)')}<div class="grow"><b class="small mute" style="display:block">Rental ${r.id} · ${esc(rent(r.tool).name)}</b><b>${FL.rentalStatus[r.status]} · ${fd(r.from)}</b></div><span class="badge">${ic('chev', 'width:14px;height:14px')}</span></button>`));
   const feat = ['e-tv65', 'p-drill', 'a-fridge', 'c-pump', 'h-fan', 'p-ladder'].map(prod);
   return `
   <div class="hero">
@@ -218,9 +225,9 @@ SC.home = () => {
     <h1>BUILD. FIX.<br><em>STOCK UP.</em></h1>
     <div class="search" style="background:#fff;margin:0 0 12px;position:relative;z-index:1;cursor:pointer" data-a="searchOpen" role="button" tabindex="0">${ic('search')}<span>Search tools, TVs, fridges…</span></div>
     <div class="big3">
-      <button class="shop" data-a="tab" data-v="shop"><span class="ic">${ic('bag')}</span><span><b>Shop</b><small>Building supplies, electronics, appliances & more</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
-      <button class="rep" data-a="tab" data-v="repairs"><span class="ic">${ic('wrench')}</span><span><b>Repairs</b><small>Send photos, we fix it</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
-      <button class="ren" data-a="tab" data-v="rentals"><span class="ic">${ic('toolbox', 'color:var(--dred)')}</span><span><b>Rentals</b><small>Tools by the day</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
+      <button class="shop" data-a="tab" data-v="shop"><span class="ic">${ic3('bag')}</span><span><b>Shop</b><small>Building supplies, electronics, appliances & more</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
+      <button class="rep" data-a="tab" data-v="repairs"><span class="ic">${ic3('wrench')}</span><span><b>Repairs</b><small>Send photos, we fix it</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
+      <button class="ren" data-a="tab" data-v="rentals"><span class="ic">${ic3('toolbox')}</span><span><b>Rentals</b><small>Tools by the day</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
     </div>
   </div>
   ${act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
@@ -230,7 +237,7 @@ SC.home = () => {
     <div class="hscroll">${feat.map(pcard).join('')}</div></div>
   <div class="sec gap12">
     <button class="promo" data-a="permits"><span class="pi">${ic('doc', 'color:var(--dred)')}</span><span><h3>Need something shipped from the US?</h3><p>Import permit items: ACs, solar, generators. Get a quote, we handle the paperwork and FL Logistic freight.</p></span></button>
-    <button class="status-card" style="border-left-color:var(--red)" data-a="delivery">${ic('truck', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b>Delivery or store pickup</b><div class="small mute">Pickup is free · delivery from ${fmt(FL.zones[1].fee)}</div></div>${ic('chev', 'width:18px;height:18px')}</button>
+    <button class="status-card" data-a="delivery">${ic('truck', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b>Delivery or store pickup</b><div class="small mute">Pickup is free · delivery from ${fmt(FL.zones[1].fee)}</div></div>${ic('chev', 'width:18px;height:18px')}</button>
   </div>
   <div class="fam"><img src="img/logo-full.jpg" alt="FL Home & Hardware" style="width:120px;margin:0 auto 10px;mix-blend-mode:multiply"><b>Part of the FL family</b>Sister company of FL Logistic Excel International · Jamaica ⇄ southeastern US<br><a data-a="credits" style="cursor:pointer;display:inline-block;margin-top:8px;font-weight:700">Photo credits</a></div>`;
 };
@@ -257,7 +264,7 @@ SC.category = id => {
 function searchResults(q) {
   const t = q.trim().toLowerCase();
   if (!t) return `<div class="sec"><div class="sec-h"><h2>Popular searches</h2></div><div class="dayrow">${['TV', 'Drill', 'Fridge', 'Ladder', 'Car vacuum', 'Pressure washer', 'Air conditioner', 'Paint'].map(x => `<button class="pill" data-a="searchTerm" data-v="${x}">${x}</button>`).join('')}</div></div>
-  <div class="sec"><div class="sec-h"><h2>Quick links</h2></div><div class="gap8"><button class="status-card" data-a="tab" data-v="repairs" style="border-left-color:var(--blue)">${ic('wrench', 'width:24px;height:24px;color:var(--blue)')}<b class="grow">Book a repair</b></button><button class="status-card" data-a="tab" data-v="rentals" style="border-left-color:var(--black)">${ic('toolbox', 'width:24px;height:24px')}<b class="grow">Rent a tool</b></button></div></div>`;
+  <div class="sec"><div class="sec-h"><h2>Quick links</h2></div><div class="gap8"><button class="status-card" data-a="tab" data-v="repairs">${ic('wrench', 'width:24px;height:24px;color:var(--blue)')}<b class="grow">Book a repair</b></button><button class="status-card" data-a="tab" data-v="rentals">${ic('toolbox', 'width:24px;height:24px')}<b class="grow">Rent a tool</b></button></div></div>`;
   const syn = { tv: 'television', fridge: 'refrigerator', ac: 'air conditioner', vacuum: 'vac', hoover: 'vac' };
   const words = t.split(/\s+/).map(w => syn[w] ? [w, syn[w]] : [w]);
   const hit = s => { const hay = s.toLowerCase(); return words.every(alts => alts.some(a => hay.includes(a))); };
@@ -279,7 +286,7 @@ SC.product = id => {
     <p style="margin-bottom:14px">${esc(p.desc)}</p>
     ${p.opts ? `<div class="lbl" style="margin-bottom:6px">Mounting</div><div class="opt" style="margin-bottom:14px">${p.opts.map(o => `<button class="${o === opt ? 'on' : ''}" data-a="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
     <div class="row between" style="margin-bottom:14px"><span class="lbl">Quantity</span><div class="stepper"><button data-a="qty" data-v="-1" aria-label="Less">−</button><span>${qty}</span><button data-a="qty" data-v="1" aria-label="More">+</button></div></div>
-    <button class="status-card" data-a="delivery" style="margin-bottom:16px;border-left-color:var(--red)">${ic('truck', 'width:24px;height:24px;color:var(--red)')}<div class="grow"><b>Delivery or pickup</b><div class="small mute">${eta}</div></div>${ic('chev', 'width:18px;height:18px')}</button>
+    <button class="status-card" data-a="delivery" style="margin-bottom:16px">${ic('truck', 'width:24px;height:24px;color:var(--red)')}<div class="grow"><b>Delivery or pickup</b><div class="small mute">${eta}</div></div>${ic('chev', 'width:18px;height:18px')}</button>
     <h3 style="margin-bottom:8px;font-size:15px">Specifications</h3><dl class="kv" style="margin-bottom:18px">${p.specs.map(s => `<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join('')}</dl>
     ${rel.length ? `<h3 style="margin-bottom:10px;font-size:15px">You may also like</h3><div class="hscroll">${rel.map(pcard).join('')}</div>` : ''}
   </div>
