@@ -7,4 +7,4 @@ Mobile-first, vanilla HTML/CSS/JS mockup of the FL Home & Hardware hybrid app (W
 - **Staff view** (WordPress): products, orders, repair requests, rental requests, permit approvals, delivery rules, stock & POS sync. Changing a status in staff view sends a push preview to the customer app. Staff edits to prices, stock and fees update the customer app.
 - Use the left-hand **guide** to jump to any screen, fire push previews, switch to staff view, highlight Coming soon items, or reset the demo.
 
-All data is placeholder. Brand colours, type and logo come from the FL Home & Hardware brand board. Product and tool photos are from Wikimedia Commons under open licences (credits in-app under *Photo credits*); replace with FL's own photography before launch.
+All data is placeholder. Brand colours, type and logo come from the FL Home & Hardware brand board. Product and tool photos are from Wikimedia Commons (open licences); replace with FL's own photography before launch.

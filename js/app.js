@@ -53,9 +53,9 @@ const ic = (n, st) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const swoosh = (w) => `<svg class="swoosh-line" viewBox="0 0 220 40" style="width:${w || 120}px" aria-hidden="true"><defs><linearGradient id="sg${w || 120}" x1="0" x2="1"><stop offset="0" stop-color="#016BC0"/><stop offset=".5" stop-color="#016BC0"/><stop offset=".5" stop-color="#F80208"/><stop offset="1" stop-color="#F80208"/></linearGradient></defs><path d="M2 30C50 2 160 -2 218 14 160 8 60 14 2 30z" fill="url(#sg${w || 120})"/></svg>`;
 
 const IC3 = {
-  bag: '<path d="M17 24h37l4 36H13z" fill="#CFCFCF"/><path d="M14 21h36l4 36H10z" fill="#fff"/><path d="M14 21h36l1 9H13z" fill="#EDEDED"/><path d="M23 24v-6a9 9 0 0118 0v6" fill="none" stroke="#CFCFCF" stroke-width="6" stroke-linecap="round" transform="translate(3 3)"/><path d="M23 24v-6a9 9 0 0118 0v6" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+  bag: '<path d="M17 24h37l4 36H13z" fill="#CFCFCF"/><path d="M14 21h36l4 36H10z" fill="#fff"/><path d="M14 21h36l1 9H13z" fill="#EDEDED"/><path d="M23 24v-6a9 9 0 0118 0v6" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
   wrench: '<g transform="translate(5 5) scale(2.3)"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" fill="#C9D9EA" stroke="#C9D9EA" stroke-width="1.2" stroke-linejoin="round" transform="translate(.9 .9)"/><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></g>',
-  toolbox: '<rect x="9" y="26" width="48" height="32" rx="6" fill="#BEBEBE"/><rect x="7" y="23" width="48" height="32" rx="6" fill="#fff"/><path d="M7 38h48v-9a6 6 0 00-6-6H13a6 6 0 00-6 6z" fill="#EDEDED"/><path d="M22 23v-4a4 4 0 014-4h10a4 4 0 014 4v4" fill="none" stroke="#fff" stroke-width="5"/><rect x="25" y="33" width="14" height="10" rx="3" fill="#BEBEBE"/><rect x="27" y="31" width="14" height="10" rx="3" fill="#fff" stroke="#D5D5D5" stroke-width="1.5"/>',
+  toolbox: '<rect x="9" y="26" width="48" height="32" rx="6" fill="#BEBEBE"/><rect x="7" y="23" width="48" height="32" rx="6" fill="#fff"/><path d="M7 38h48v-9a6 6 0 00-6-6H13a6 6 0 00-6 6z" fill="#EDEDED"/><path d="M21 23v-4a4 4 0 014-4h12a4 4 0 014 4v4" fill="none" stroke="#fff" stroke-width="5"/><rect x="24" y="33" width="14" height="10" rx="3" fill="#fff" stroke="#D5D5D5" stroke-width="1.5"/>',
 };
 const ic3 = n => `<svg viewBox="0 0 64 64" aria-hidden="true">${IC3[n]}</svg>`;
 const catIcon = (n, i) => ic(n, 'color:' + (i % 2 ? 'var(--blue)' : 'var(--red)'));
@@ -201,9 +201,9 @@ const tagFor = n => ({ 0: 'k', 1: '', 2: 'y', 3: 'g', 4: 'g' }[n] || '');
 const SC = {};
 const TITLES = {
   shop: 'Shop', repairs: 'Repairs', rentals: 'Tool rentals', orders: 'My orders', cart: 'Your cart', checkout: 'Checkout', search: 'Search',
-  delivery: 'Delivery & pickup', notifs: 'Notifications', credits: 'Photo credits', 'repair-new': 'Book a repair', 'repair-done': 'Request sent',
+  delivery: 'Delivery & pickup', notifs: 'Notifications', 'repair-new': 'Book a repair', 'repair-done': 'Request sent',
   'repair-track': 'Repair job', 'rental-new': 'Request rental', 'rental-done': 'Request sent', 'rental-requests': 'My rental requests', 'rental-req': 'Rental request',
-  permits: 'Import permit items', 'quote-new': 'Request a quote', 'quote-done': 'Quote requested', quote: 'Permit & quote status', confirm: 'Order placed', order: 'Order status',
+  permits: 'Prohibited items', 'quote-new': 'Request a quote', 'quote-done': 'Quote requested', quote: 'Permit & quote status', confirm: 'Order placed', order: 'Order status',
   product: 'Product', category: 'Category', rental: 'Rent a tool', permit: 'Permit item',
 };
 function titleOf(e) {
@@ -230,22 +230,22 @@ SC.home = () => {
       <button class="ren" data-a="tab" data-v="rentals"><span class="ic">${ic3('toolbox')}</span><span><b>Rentals</b><small>Tools by the day</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
     </div>
   </div>
-  ${act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
-  <div class="sec"><div class="sec-h"><h2>Departments</h2><a data-a="tab" data-v="shop">Browse all</a></div>
-    <div class="cats">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="permits">${catIcon('doc', 5)}Import permit items</button></div></div>
   <div class="sec"><div class="sec-h"><h2>Popular right now</h2><a data-a="tab" data-v="shop">View all</a></div>
     <div class="hscroll">${feat.map(pcard).join('')}</div></div>
+  <div class="sec sub" style="padding-top:12px"><div class="sec-h"><h2>Departments</h2><a data-a="tab" data-v="shop">Browse all</a></div>
+    <div class="cats sm">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}</div></div>
+  ${act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
   <div class="sec gap12">
-    <button class="promo" data-a="permits"><span class="pi">${ic('doc', 'color:var(--dred)')}</span><span><h3>Need something shipped from the US?</h3><p>Import permit items: ACs, solar, generators. Get a quote, we handle the paperwork and FL Logistic freight.</p></span></button>
+    <button class="pro" data-a="permits"><span class="pro-stripe"></span><span class="pro-body"><span class="pro-ic"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#fff"/><circle cx="32" cy="32" r="19" fill="none" stroke="#F80208" stroke-width="7"/><path d="M19 45L45 19" stroke="#F80208" stroke-width="7" stroke-linecap="round"/></svg></span><span class="pro-tx"><em>Licence required</em><b>Prohibited items</b><span class="pro-p">Can’t be imported without the right licence: ACs, generators, solar batteries and more. We check the rules and handle the paperwork and freight.</span></span></span><span class="pro-cta">Check an item ${ic('chev', 'width:16px;height:16px')}</span></button>
     <button class="status-card" data-a="delivery">${ic('truck', 'width:26px;height:26px;color:var(--red)')}<div class="grow"><b>Delivery or store pickup</b><div class="small mute">Pickup is free · delivery from ${fmt(FL.zones[1].fee)}</div></div>${ic('chev', 'width:18px;height:18px')}</button>
   </div>
-  <div class="fam"><img src="img/logo-full.jpg" alt="FL Home & Hardware" style="width:120px;margin:0 auto 10px;mix-blend-mode:multiply"><b>Part of the FL family</b>Sister company of FL Logistic Excel International · Jamaica ⇄ southeastern US<br><a data-a="credits" style="cursor:pointer;display:inline-block;margin-top:8px;font-weight:700">Photo credits</a></div>`;
+  <div style="height:28px"></div>`;
 };
 
 SC.shop = () => `
-  <div class="pad" style="padding-bottom:4px"><div class="search" data-a="searchOpen" role="button" tabindex="0" style="cursor:pointer">${ic('search')}<span>Search products, tools, permit items</span></div></div>
+  <div class="pad" style="padding-bottom:4px"><div class="search" data-a="searchOpen" role="button" tabindex="0" style="cursor:pointer">${ic('search')}<span>Search products, tools, prohibited items</span></div></div>
   <div class="sec" style="padding-top:10px"><div class="sec-h"><h2>Departments</h2></div>
-    <div class="cats">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="permits">${catIcon('doc', 5)}Import permit items</button></div></div>
+    <div class="cats">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="permits">${catIcon('doc', 5)}Prohibited items</button></div></div>
   <div class="sec"><div class="sec-h"><h2>All products</h2><span class="small mute">${FL.products.filter(p => !p.hidden).length} items</span></div>
     <div class="pgrid">${FL.products.filter(p => !p.hidden).map(pcard).join('')}</div></div>
   <div class="pad"><div class="soon-box small">Version 1 supports up to <b>100 products</b>, managed by staff in WordPress.</div></div>`;
@@ -272,9 +272,9 @@ function searchResults(q) {
   const rs = FL.rentals.filter(r => hit([r.name, r.tag, r.desc, 'rent rental hire'].join(' ')));
   const xs = FL.permits.filter(x => hit([x.name, x.desc, 'import permit quote'].join(' ')));
   if (!ps.length && !rs.length && !xs.length) return `<div class="empty">${ic('search')}<h3>No results for “${esc(q)}”</h3><p style="margin-bottom:14px">Can’t find it? Staff can source it for you.</p><div class="gap8"><button class="btn red block" data-a="permits">Request a quote</button><button class="btn out block" data-a="tab" data-v="repairs">Book a repair instead</button></div></div>`;
-  return `<div class="pad gap16">${ps.length ? `<div><div class="sec-h"><h2>Products (${ps.length})</h2></div><div class="pgrid">${ps.map(pcard).join('')}</div></div>` : ''}${rs.length ? `<div><div class="sec-h"><h2>Tools for rent (${rs.length})</h2></div><div class="gap8">${rs.map(rentRow).join('')}</div></div>` : ''}${xs.length ? `<div><div class="sec-h"><h2>Permit items (${xs.length})</h2></div><div class="gap8">${xs.map(permRow).join('')}</div></div>` : ''}</div>`;
+  return `<div class="pad gap16">${ps.length ? `<div><div class="sec-h"><h2>Products (${ps.length})</h2></div><div class="pgrid">${ps.map(pcard).join('')}</div></div>` : ''}${rs.length ? `<div><div class="sec-h"><h2>Tools for rent (${rs.length})</h2></div><div class="gap8">${rs.map(rentRow).join('')}</div></div>` : ''}${xs.length ? `<div><div class="sec-h"><h2>Prohibited items (${xs.length})</h2></div><div class="gap8">${xs.map(permRow).join('')}</div></div>` : ''}</div>`;
 }
-SC.search = () => `<div class="pad" style="background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2"><label class="search">${ic('search')}<input id="q" data-input="search" value="${esc(S.tmp.q || '')}" placeholder="Search products, tools, permit items" autocomplete="off" aria-label="Search"></label></div><div id="results">${searchResults(S.tmp.q || '')}</div>`;
+SC.search = () => `<div class="pad" style="background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2"><label class="search">${ic('search')}<input id="q" data-input="search" value="${esc(S.tmp.q || '')}" placeholder="Search products, tools, prohibited items" autocomplete="off" aria-label="Search"></label></div><div id="results">${searchResults(S.tmp.q || '')}</div>`;
 
 SC.product = id => {
   const p = prod(id); const qty = S.tmp.qty || 1; const rel = FL.products.filter(x => x.cat === p.cat && x.id !== p.id && !x.hidden).slice(0, 4);
@@ -454,8 +454,8 @@ SC['rental-req'] = id => {
 };
 
 SC.permits = () => `
-  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><span class="tag permit" style="background:#fff;color:var(--black)">Information & quote only</span><h1 style="color:#fff;font-size:22px;margin-top:8px">Import permit items</h1><p style="margin:6px 0 0;opacity:.92;font-size:14px">Some items need an import permit before they can ship from the US. There’s no checkout here: request a quote and we guide you through each step.</p></div>
-  <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Request a quote', 'Tell us what you need.', ''], ['We confirm permit rules', 'Staff reply with price & permit steps.', ''], ['Upload your permit documents', 'Send ID and permit forms in the app.', 1], ['Approval & ordering', 'See approval status. We order and ship with FL Logistic.', 1]].map((s, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 3 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:${s[2] ? '#FFF1C2' : 'var(--black)'};color:${s[2] ? '#7A4B00' : '#fff'};display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${s[0]}${s[2] ? ' ' + SOON : ''}</b><div class="small mute">${s[1]}</div></div></div>`).join('')}</div></div>
+  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><span class="tag permit" style="background:#fff;color:var(--black)">Licence required · quote only</span><h1 style="color:#fff;font-size:22px;margin-top:8px">Prohibited items</h1><p style="margin:6px 0 0;opacity:.92;font-size:14px">These items can’t be imported without adequate licensing. There’s no checkout here: request a quote and we guide you through each licensing step.</p></div>
+  <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Request a quote', 'Tell us what you need.', ''], ['We confirm licence rules', 'Staff reply with price & licence steps.', ''], ['Upload your licence documents', 'Send ID and licence forms in the app.', 1], ['Approval & ordering', 'See approval status. We order and ship with FL Logistic.', 1]].map((s, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 3 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:${s[2] ? '#FFF1C2' : 'var(--black)'};color:${s[2] ? '#7A4B00' : '#fff'};display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${s[0]}${s[2] ? ' ' + SOON : ''}</b><div class="small mute">${s[1]}</div></div></div>`).join('')}</div></div>
   <div class="sec"><div class="sec-h"><h2>Items</h2><a data-a="hubOpen" data-v="quotes">My quotes</a></div><div class="gap8">${FL.permits.map(permRow).join('')}</div></div><div style="height:16px"></div>`;
 SC.permit = id => {
   const x = perm(id);
@@ -493,7 +493,7 @@ SC.delivery = () => `<div class="pad gap12">
   <div class="card"><div class="row between" style="padding:14px 14px 8px"><b class="head" style="font-size:16px">${ic('truck', 'width:22px;height:22px;vertical-align:-5px;color:var(--red)')} Delivery fees</b><span>${SOON}</span></div>
     ${FL.zones.filter(z => z.id !== 'pickup').map(z => `<div class="row between" style="padding:11px 14px;border-top:1px solid var(--line)"><div><b>${z.name}</b><div class="small mute">${z.eta}</div></div><b>${fmt(z.fee)}</b></div>`).join('')}</div>
   <div class="soon-box gap8"><div class="sb-h">Delivery fee rules ${SOON}</div><div class="small">• Free Kingston & St Andrew delivery over ${fmt(FL.freeOver)}</div><div class="small">• ${fmt(FL.largeSurcharge)} surcharge per large item (fridges, washers, ladders, plywood)</div><div class="small">• Remote areas quoted at checkout</div><div class="small mute">Version 1: staff set one delivery fee in WordPress; rules above are a preview.</div></div>
-  <div class="card p row" style="gap:12px">${ic('doc', 'width:26px;height:26px;color:var(--dred)')}<div class="small"><b>Import permit items</b> are quoted separately and shipped with FL Logistic.</div></div>
+  <div class="card p row" style="gap:12px">${ic('doc', 'width:26px;height:26px;color:var(--dred)')}<div class="small"><b>Prohibited items</b> are quoted separately and shipped with FL Logistic.</div></div>
   <button class="btn red block" data-a="tab" data-v="shop">Start shopping</button></div>`;
 
 SC.notifs = () => {
@@ -504,7 +504,6 @@ SC.notifs = () => {
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:10px">Preview a push notification</b><div class="dayrow">${Object.keys(PUSHES).map(k => `<button class="pill" data-a="firePush" data-v="${k}">${PUSHES[k].title}</button>`).join('')}</div></div></div>`;
 };
 
-SC.credits = () => `<div class="pad"><p class="small mute" style="margin-bottom:10px">Product and tool photos are sourced from Wikimedia Commons under open licences, used here for design mockup purposes only. Replace with FL’s own product photography before launch.</p></div><div class="card" style="margin:0 14px 16px;overflow:hidden">${Object.keys(FL.credits).map(k => { const c = FL.credits[k]; return `<div class="credit"><img src="img/${k}.jpg" alt=""><div><a href="${c.url}" target="_blank" rel="noopener">${esc(c.title.replace(/\.[a-z]+$/i, ''))}</a><div class="mute">${esc(c.artist)} · ${esc(c.license)}</div></div></div>`; }).join('')}</div>`;
 
 /* ---------- actions ---------- */
 function newRp(label) {
@@ -616,7 +615,6 @@ const A = {
   firePush: el => push(Object.assign({}, PUSHES[el.dataset.v])),
   notifOpen: el => { const n = S.notifs.find(x => String(x.id) === el.dataset.v); n.read = true; renderBar(); renderTabs(); if (n.go) openTarget(n.go); else render(false); },
   pushOpen: el => { $('#push').classList.remove('show'); const n = S.notifs.find(x => String(x.id) === el.dataset.v); if (n) { n.read = true; openTarget(n.go); } },
-  credits: () => go('credits'),
   bell: () => { go('notifs'); },
   guideToggle: () => $('#guide').classList.toggle('open'),
   mode: el => { setMode(el.dataset.v); },
@@ -704,12 +702,11 @@ function buildGuide() {
   <div class="g-sec">Staff view</div><div class="g-list">${[['Products', 'products'], ['Orders', 'orders'], ['Repair requests', 'repairs'], ['Rental requests', 'rentals'], ['Permit approvals', 'permits', 1], ['Stock & POS sync', 'sync', 1]].map(j => `<button class="g-chip" data-a="staffGo" data-v="${j[1]}">${j[0]}${j[2] ? ' <span class="tag soon">Soon</span>' : ''}</button>`).join('')}</div>
   <div class="g-sec">Push notification preview</div><div class="g-push">${[['order', 'truck'], ['repair', 'wrench'], ['rental', 'toolbox'], ['quote', 'doc'], ['permit', 'shield']].map(k => `<button data-a="guidePush" data-v="${k[0]}">${ic(k[1], 'width:18px;height:18px;color:var(--blue)')}${PUSHES[k[0]].title}</button>`).join('')}</div>
   <label class="g-toggle"><span class="sw${S.hl ? ' on' : ''}" data-a="hl"></span><span data-a="hl">Highlight “Coming soon” features</span></label>
-  <div class="g-list" style="margin-top:12px"><button class="g-chip" data-a="resetDemo">Reset demo data</button><button class="g-chip" data-a="creditsJump">Photo credits</button></div>
-  <p class="g-note">Product photos: Wikimedia Commons (open licences), see credits. Logo from the FL brand board.</p>`;
+  <div class="g-list" style="margin-top:12px"><button class="g-chip" data-a="resetDemo">Reset demo data</button></div>
+  <p class="g-note">In-house design mockup. All data is placeholder.</p>`;
 }
 function buildGuideState() { /* guide is static except the mode/hl toggles */ }
 A.guidePush = el => { if (S.mode !== 'customer') setMode('customer'); push(Object.assign({}, PUSHES[el.dataset.v])); $('#guide').classList.remove('open'); };
-A.creditsJump = () => { setMode('customer', true); open('home', ['home', 'credits']); $('#guide').classList.remove('open'); };
 A.staffGo = el => { S.staff.view = el.dataset.v; setMode('staff'); $('#guide').classList.remove('open'); };
 
 function setMode(m, quiet) {
