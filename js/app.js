@@ -238,7 +238,6 @@ SC.home = () => {
   const feat = ['e-tv65', 'p-drill', 'a-fridge', 'c-pump', 'h-fan', 'p-ladder'].map(prod);
   return `
   <div class="hero">
-    <svg class="swoosh" viewBox="0 0 220 90" style="width:170px;right:6px;top:10px" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#2a8be0"/><stop offset=".5" stop-color="#016BC0"/><stop offset=".5" stop-color="#F80208"/><stop offset="1" stop-color="#F80208"/></linearGradient></defs><path d="M4 76C30 14 150 -6 216 40 168 24 82 36 4 76z" fill="url(#hg)"/></svg>
     <div class="eyebrow">${S.user ? `Welcome back, ${esc(first())}` : 'Welcome to FL Home &amp; Hardware'}</div>
     <h1>BUILD. FIX.<br><em>STOCK UP.</em></h1>
     ${searchBar('hq', 'hsug', 'Search tools, TVs, fridges…', 'margin:0 0 14px;position:relative;z-index:1')}
