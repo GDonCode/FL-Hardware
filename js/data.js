@@ -110,22 +110,21 @@ FL.permits = [
 ];
 
 FL.zones = [
-  { id:'pickup', name:'Store pickup',               fee:0,    eta:'Ready in ~2 hours',   note:'Free – collect at the counter' },
-  { id:'kgn',    name:'Kingston & St Andrew',       fee:1500, eta:'Same / next day',     note:'' },
-  { id:'stc',    name:'St Catherine',               fee:2500, eta:'1–2 days',            note:'' },
-  { id:'mid',    name:'Clarendon · St Thomas · St Mary', fee:3500, eta:'2–3 days',       note:'' },
-  { id:'far',    name:'Other parishes',             fee:5500, eta:'3–5 days',            note:'Quoted at checkout' },
+  { id:'pickup', name:'Store pickup (Negril)',      fee:0,    eta:'Ready in ~2 hours',   note:'Free – collect at the counter' },
+  { id:'neg',    name:'Negril & Green Island',      fee:1000, eta:'Same day',            note:'' },
+  { id:'wes',    name:'Westmoreland · Hanover',     fee:2500, eta:'Same / next day',     note:'' },
+  { id:'stj',    name:'St James · St Elizabeth',    fee:3500, eta:'1–2 days',            note:'' },
+  { id:'far',    name:'Other parishes (incl. Kingston)', fee:6500, eta:'3–5 days',       note:'Quoted at checkout' },
 ];
 FL.largeSurcharge = 3000;      // per large item (delivery only)
-FL.freeOver = 75000;           // free Kingston delivery over this
 
 /* Seeded demo data (mutated at runtime) */
 FL.seed = function () {
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   return {
     orders: [
-      { id:'FL-1042', date:day(-1), status:2, type:'delivery', zone:'kgn', name:'Marcia Brown', phone:'876 555 0142', addr:'12 Hope Road, Kingston 6',
-        items:[{id:'a-micro',qty:1},{id:'h-kettle',qty:1}], fee:1500, paid:true },
+      { id:'FL-1042', date:day(-1), status:2, type:'delivery', zone:'neg', name:'Marcia Brown', phone:'876 555 0142', addr:'14 West End Road, Negril',
+        items:[{id:'a-micro',qty:1},{id:'h-kettle',qty:1}], fee:1000, paid:true },
       { id:'FL-1038', date:day(-6), status:4, type:'pickup', zone:'pickup', name:'Marcia Brown', phone:'876 555 0142', addr:'',
         items:[{id:'p-hammer',qty:2},{id:'p-paint',qty:3}], fee:0, paid:true },
     ],

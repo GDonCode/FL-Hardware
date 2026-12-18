@@ -103,7 +103,6 @@ const subtotal = items => items.reduce((n, l) => n + unit(l) * l.qty, 0);
 function calcFee(type, zid, items) {
   if (type === 'pickup') return 0;
   const sub = subtotal(items); let fee = zone(zid).fee;
-  if (zid === 'kgn' && sub >= FL.freeOver) fee = 0;
   const large = items.reduce((n, l) => n + (prod(l.id).large ? l.qty : 0), 0);
   return fee + large * FL.surcharge();
 }
@@ -250,7 +249,7 @@ SC.home = () => {
     </div>
   </div>
   <div class="sec"><div class="sec-h"><h2>Popular right now</h2><a data-a="tab" data-v="shop">View all</a></div>
-    <div class="hscroll ctr">${feat.map(pcard).join('')}</div></div>
+    <div class="hscroll ctr" data-loop="${feat.length}">${[0, 1, 2].map(() => feat.map(pcard).join('')).join('')}</div></div>
   <div class="sec sub" style="padding-top:12px"><div class="sec-h"><h2>Departments</h2><a data-a="tab" data-v="shop">Browse all</a></div>
     <div class="cats sm">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}</div></div>
   ${!S.user ? `<div class="sec"><button class="status-card" data-a="authOpen">${ic('user', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b>Sign in or create an account</b><div class="small mute">Track orders, repairs and rentals in one place</div></div>${ic('chev', 'width:18px;height:18px')}</button></div>` : act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
@@ -330,21 +329,21 @@ SC.product = id => {
 
 SC.cart = () => {
   if (!S.cart.length) return `<div class="empty">${ic('cart')}<h3>Your cart is empty</h3><p style="margin-bottom:16px">Add some tools, appliances or electronics.</p><button class="btn red" data-a="tab" data-v="shop">Start shopping</button><div style="margin-top:12px"><button class="btn ghost sm" data-a="sampleCart">Add sample items</button></div></div>`;
-  const f = S.tmp.cf || (S.tmp.cf = { type: 'delivery', zone: 'kgn' });
+  const f = S.tmp.cf || (S.tmp.cf = { type: 'delivery', zone: 'neg' });
   const sub = subtotal(S.cart), fee = calcFee(f.type, f.zone, S.cart);
   return `<div class="pad gap12">
   <div class="card list-card">${S.cart.map((l, i) => { const p = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${p.img}.jpg" alt="" style="object-position:${p.pos || 'center'}"></div><div class="grow"><b style="display:block;font-size:13.5px;line-height:1.25;color:var(--ink)">${esc(p.name)}</b>${l.opt ? `<span class="small mute">${esc(l.opt)}</span><br>` : ''}<span class="price" style="font-size:14px">${fmt(unit(l))}</span><div class="row" style="margin-top:6px"><div class="stepper"><button data-a="cartQty" data-v="${i}" data-v2="-1" aria-label="Less">−</button><span>${l.qty}</span><button data-a="cartQty" data-v="${i}" data-v2="1" aria-label="More">+</button></div><button class="link" style="margin-left:auto;color:var(--dred)" data-a="cartRemove" data-v="${i}">Remove</button></div></div></div>`; }).join('')}</div>
   <div class="card p"><div class="row between" style="margin-bottom:10px"><b class="head" style="font-size:15px">Delivery or pickup</b><a class="link" data-a="delivery">Details</a></div>
     <div class="seg" style="margin-bottom:10px"><button class="${f.type === 'delivery' ? 'on' : ''}" data-a="cfType" data-v="delivery">${ic('truck', 'width:16px;height:16px;vertical-align:-3px')} Delivery</button><button class="${f.type === 'pickup' ? 'on' : ''}" data-a="cfType" data-v="pickup">${ic('store', 'width:16px;height:16px;vertical-align:-3px')} Pickup</button></div>
     ${f.type === 'delivery' ? `<div class="field" style="margin-bottom:8px"><label for="cz">Delivery area</label><select id="cz" data-change="cfZone">${FL.zones.filter(z => z.id !== 'pickup').map(z => `<option value="${z.id}"${z.id === f.zone ? ' selected' : ''}>${z.name} · ${fmt(z.fee)}</option>`).join('')}</select></div>
-    <div class="soon-box small"><div class="sb-h">Delivery fee rules ${SOON}</div>Free Kingston delivery over ${fmt(FL.freeOver)} · large-item surcharge ${fmt(FL.largeSurcharge)} each.</div>` : `<div class="small"><b>Free</b> · ready in about 2 hours at the store counter. We’ll send a push when your order is ready.</div>`}
+    <div class="soon-box small"><div class="sb-h">Delivery fee rules ${SOON}</div>Delivery fee depends on your area · large-item surcharge ${fmt(FL.largeSurcharge)} each.</div>` : `<div class="small"><b>Free</b> · ready in about 2 hours at the store counter. We’ll send a push when your order is ready.</div>`}
   </div>
   <div class="card p gap8"><div class="row between"><span>Subtotal (${cartCount()} items)</span><b>${fmt(sub)}</b></div><div class="row between"><span>${f.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b>${fee ? fmt(fee) : 'Free'}</b></div><div class="hr" style="margin:2px 0"></div><div class="row between"><b class="head">Total</b><b class="head price" style="font-size:19px">${fmt(sub + fee)}</b></div><span class="small mute">Prices include GCT.</span></div>
   </div><div class="stickybar"><button class="btn red block" data-a="checkout">Checkout · ${fmt(sub + fee)}</button></div>`;
 };
 
 function co() {
-  if (!S.tmp.co) { const f = S.tmp.cf || { type: 'delivery', zone: 'kgn' }; S.tmp.co = { step: 1, type: f.type, zone: f.zone === 'pickup' ? 'kgn' : f.zone, name: me().name || '', phone: me().phone || '', email: me().email || '', addr: '', notes: '', card: '', exp: '', cvc: '', cname: '', err: {} }; }
+  if (!S.tmp.co) { const f = S.tmp.cf || { type: 'delivery', zone: 'neg' }; S.tmp.co = { step: 1, type: f.type, zone: f.zone === 'pickup' ? 'neg' : f.zone, name: me().name || '', phone: me().phone || '', email: me().email || '', addr: '', notes: '', card: '', exp: '', cvc: '', cname: '', err: {} }; }
   return S.tmp.co;
 }
 SC.checkout = () => {
@@ -551,7 +550,7 @@ SC.delivery = () => `<div class="pad gap12">
   <div class="card p"><div class="row" style="gap:12px">${ic('store', 'width:30px;height:30px;color:var(--blue)')}<div class="grow"><b class="head" style="font-size:16px">Store pickup · Free</b><div class="small mute">Ready in about 2 hours. FL Home & Hardware, [Store address]. Open Mon–Sat, [hours].</div></div></div></div>
   <div class="card"><div class="row between" style="padding:14px 14px 8px"><b class="head" style="font-size:16px">${ic('truck', 'width:22px;height:22px;vertical-align:-5px;color:var(--red)')} Delivery fees</b><span>${SOON}</span></div>
     ${FL.zones.filter(z => z.id !== 'pickup').map(z => `<div class="row between" style="padding:11px 14px;border-top:1px solid var(--line)"><div><b>${z.name}</b><div class="small mute">${z.eta}</div></div><b>${fmt(z.fee)}</b></div>`).join('')}</div>
-  <div class="soon-box gap8"><div class="sb-h">Delivery fee rules ${SOON}</div><div class="small">• Free Kingston & St Andrew delivery over ${fmt(FL.freeOver)}</div><div class="small">• ${fmt(FL.largeSurcharge)} surcharge per large item (fridges, washers, ladders, plywood)</div><div class="small">• Remote areas quoted at checkout</div></div>
+  <div class="soon-box gap8"><div class="sb-h">Delivery fee rules ${SOON}</div><div class="small">• Fees are set by area, starting from Negril</div><div class="small">• ${fmt(FL.largeSurcharge)} surcharge per large item (fridges, washers, ladders, plywood)</div><div class="small">• Remote areas quoted at checkout</div></div>
   <div class="card p row" style="gap:12px">${ic('doc', 'width:26px;height:26px;color:var(--dred)')}<div class="small"><b>Restricted items</b> are quoted separately.</div></div>
   <button class="btn red block" data-a="tab" data-v="shop">Start shopping</button></div>`;
 
@@ -765,6 +764,22 @@ function morph(a, b) {
   while (a.childNodes.length > bc.length) a.removeChild(a.lastChild);
 }
 function setHTML(el, html) { const t = document.createElement(el.tagName); t.innerHTML = html; morph(el, t); }
+function initLoops() {
+  document.querySelectorAll('.hscroll[data-loop]').forEach(el => {
+    if (el._loop) return; el._loop = true;
+    const n = +el.dataset.loop, kids = el.children; if (!n || kids.length < n * 3) return;
+    const setW = () => kids[n].offsetLeft - kids[0].offsetLeft;
+    el.style.scrollBehavior = 'auto'; el.scrollLeft = setW();
+    let t = 0;
+    el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { const w = setW(); if (!w) return; if (el.scrollLeft < w * 0.5) el.scrollLeft += w; else if (el.scrollLeft > w * 1.5) el.scrollLeft -= w; }, 90); }, { passive: true });
+    // mouse drag (desktop preview); touch keeps native swipe
+    let down = null, moved = false;
+    el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = { x: e.clientX, l: el.scrollLeft }; moved = false; });
+    window.addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 4 && !moved) { moved = true; el.style.scrollSnapType = 'none'; } if (moved) el.scrollLeft = down.l - dx; });
+    window.addEventListener('pointerup', () => { if (!down) return; down = null; if (moved) { el.style.scrollSnapType = ''; } });
+    el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  });
+}
 function render(toTop) {
   if (S.mode !== 'customer') return;
   const st = S.stacks[S.tab]; const e = st[st.length - 1]; const scr = $('#screen'); const y = scr.scrollTop;
@@ -774,6 +789,7 @@ function render(toTop) {
   renderBar(); renderTabs();
   if (toTop) hideKb();
   if (S.anim) { swipe(S.anim); S.anim = null; }
+  initLoops();
 }
 
 /* ---------- guide + modes ---------- */
