@@ -1,1 +1,10 @@
-# FL-Hardware
+# FL Home & Hardware – interactive app preview
+
+Mobile-first, vanilla HTML/CSS/JS preview of the FL Home & Hardware app. No build step: open `index.html` or serve the folder with any static server (`npx serve .`, `py -m http.server 8000`).
+
+- **Customer app** (phone frame): accounts (sign up / sign in), Home → Shop / Repairs / Rentals, categories, live search, product page, cart, delivery or pickup, card checkout, order status, notification previews, repair requests with photo upload, tool rentals with dates, and restricted-item quote requests.
+- **On the way** (marked *Coming soon*): repair job tracking, live rental availability, deposit and late-fee terms, permit upload and approval status, delivery fee rules, stock and POS sync.
+- **Store admin view**: products, orders, repair requests, rental requests, permit approvals, delivery rules and stock sync.
+- Use the left-hand guide to jump to any screen, switch views, highlight Coming soon items, or reset the sample data. Sample account: `marcia@example.com` / `demo1234`.
+
+All data is placeholder. Photos are from Wikimedia Commons (open licences); replace with FL's own photography before launch.
