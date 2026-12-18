@@ -9,7 +9,7 @@ const rent = id => FL.rentals.find(r => r.id === id);
 const perm = id => FL.permits.find(p => p.id === id);
 const zone = id => FL.zones.find(z => z.id === id);
 const EST = { 'x-ac': 78000, 'x-solar': 95000, 'x-gen': 185000, 'x-fridge': 240000 };
-const SOON = '<span class="tag soon">Coming soon</span>';
+const SOON = '';
 
 /* ---------- icons ---------- */
 const P = {
@@ -166,7 +166,7 @@ FL.push = push;
 const PUSHES = {
   order: { title: 'Out for delivery', body: 'Order FL-1042 is on its way. Expect your driver today.', go: ['order', 'FL-1042'], icon: 'truck' },
   pack: { title: 'Order packed', body: 'Order FL-1042 is packed and ready.', go: ['order', 'FL-1042'], icon: 'box' },
-  repair: { title: 'Your repair is ready', body: 'RP-2207 · Refrigerator. Collect any time before 6 pm.', go: ['repair-track', 'RP-2207'], icon: 'wrench', kind: 'repair' },
+  repair: { title: 'Your repair is ready', body: 'RP-2207 · Refrigerator. Collect any time before 5 pm.', go: ['repair-track', 'RP-2207'], icon: 'wrench', kind: 'repair' },
   rental: { title: 'Rental confirmed', body: 'Pressure Washer is booked. Bring your ID and J$15,000 deposit.', go: ['rental-req', 'RT-3310'], icon: 'toolbox', kind: 'rental' },
   quote: { title: 'Your quote is ready', body: 'Window AC · permit steps and total are in the app.', go: ['quote', 'QT-4105'], icon: 'doc', kind: 'quote' },
   permit: { title: 'Permit approved', body: 'QT-4105 has been approved. We are ordering your item now.', go: ['quote', 'QT-4105'], icon: 'shield', kind: 'quote' },
@@ -242,6 +242,7 @@ SC.home = () => {
     <div class="eyebrow">${S.user ? `Welcome back, ${esc(first())}` : 'Welcome to FL Home &amp; Hardware'}</div>
     <h1>BUILD. FIX.<br><em>STOCK UP.</em></h1>
     ${searchBar('hq', 'hsug', 'Search tools, TVs, fridges…', 'margin:0 0 14px;position:relative;z-index:1')}
+    <button class="ask-ai" data-a="aiOpen">${ic('spark')}<span><b>Ask FL Assistant</b><small>Type or talk · products, repairs, rentals</small></span>${ic('mic')}</button>
     <div class="big3">
       <button class="shop" data-a="tab" data-v="shop"><span class="ic">${ic3('bag')}</span><span><b>Shop</b><small>Building supplies, electronics, appliances & more</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
       <button class="rep" data-a="tab" data-v="repairs"><span class="ic">${ic3('wrench')}</span><span><b>Repairs</b><small>Send photos, we fix it</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
@@ -301,7 +302,7 @@ function suggestHTML(q) {
 function searchResults(q) {
   if (!q.trim()) return '';
   const { ps, rs, xs } = searchMatch(q);
-  if (!ps.length && !rs.length && !xs.length) return `<div class="empty">${ic('search')}<h3>No results for “${esc(q)}”</h3><p style="margin-bottom:14px">Can’t find it? We can source it for you.</p><div class="gap8"><button class="btn red block" data-a="permits">Request a quote</button><button class="btn out block" data-a="tab" data-v="repairs">Book a repair instead</button></div></div>`;
+  if (!ps.length && !rs.length && !xs.length) return `<div class="empty">${ic('search')}<h3>No results for “${esc(q)}”</h3><p style="margin-bottom:14px">Can’t find it? We can source it for you.</p><div class="gap8"><button class="btn red block" data-a="permits">Request a quote</button><button class="btn out block" data-a="tab" data-v="repairs">Book a repair instead</button><button class="btn ghost block" data-a="aiOpen">${ic('spark', 'width:16px;height:16px;vertical-align:-3px')} Ask FL Assistant</button></div></div>`;
   return `<div class="pad gap16">${ps.length ? `<div><div class="sec-h"><h2>Products (${ps.length})</h2></div><div class="pgrid">${ps.map(pcard).join('')}</div></div>` : ''}${rs.length ? `<div><div class="sec-h"><h2>Tools for rent (${rs.length})</h2></div><div class="gap8">${rs.map(rentRow).join('')}</div></div>` : ''}${xs.length ? `<div><div class="sec-h"><h2>Restricted items (${xs.length})</h2></div><div class="gap8">${xs.map(permRow).join('')}</div></div>` : ''}</div>`;
 }
 function searchMore() {
@@ -351,12 +352,12 @@ SC.checkout = () => {
   const bar = `<div class="stepbar">${[1, 2, 3].map(i => `<i class="${i < c.step ? 'done' : i === c.step ? 'on' : ''}"></i>`).join('')}</div><div class="pad" style="padding-bottom:0"><span class="small mute bold">STEP ${c.step} OF 3 · ${['Delivery or pickup', 'Your details', 'Payment & review'][c.step - 1].toUpperCase()}</span></div>`;
   let body = '';
   if (c.step === 1) {
-    body = `<div class="gap8"><button class="radio${c.type === 'pickup' ? ' on' : ''}" data-a="coType" data-v="pickup"><span class="rd"></span><span class="grow"><b>${ic('store', 'width:17px;height:17px;vertical-align:-3px')} Store pickup</b><div class="small mute">FL Home & Hardware, [Store address] · ready in ~2 hours</div></span><b class="red">Free</b></button>
+    body = `<div class="gap8"><button class="radio${c.type === 'pickup' ? ' on' : ''}" data-a="coType" data-v="pickup"><span class="rd"></span><span class="grow"><b>${ic('store', 'width:17px;height:17px;vertical-align:-3px')} Store pickup</b><div class="small mute">FL Home & Hardware, Negril, Westmoreland · ready in ~2 hours</div></span><b class="red">Free</b></button>
     ${FL.zones.filter(z => z.id !== 'pickup').map(z => `<button class="radio${c.type === 'delivery' && c.zone === z.id ? ' on' : ''}" data-a="coZone" data-v="${z.id}"><span class="rd"></span><span class="grow"><b>${ic('truck', 'width:17px;height:17px;vertical-align:-3px')} ${z.name}</b><div class="small mute">${z.eta}${z.note ? ' · ' + z.note : ''}</div></span><b>${fmt(z.fee)}</b></button>`).join('')}</div>
-    <div class="soon-box small" style="margin-top:12px"><div class="sb-h">Delivery fee rules ${SOON}</div>Zone pricing, free-delivery threshold and large-item surcharges (${fmt(FL.largeSurcharge)}) are shown here as a preview.</div>`;
+    <div class="soon-box small" style="margin-top:12px"><div class="sb-h">Delivery fee rules ${SOON}</div>Fees are set by area. A ${fmt(FL.largeSurcharge)} surcharge applies to each large item such as a fridge or washer.</div>`;
   } else if (c.step === 2) {
     body = `${field('Full name', 'tmp.co.name', { err: e.name, ac: 'name' })}${field('Mobile number', 'tmp.co.phone', { err: e.phone, im: 'tel', ac: 'tel', hint: 'Used for delivery and pickup updates' })}${field('Email (optional)', 'tmp.co.email', { type: 'email', ac: 'email' })}
-    ${c.type === 'delivery' ? `${field('Delivery address', 'tmp.co.addr', { type: 'textarea', ph: 'Street, community, landmark', err: e.addr, msg: 'Add a delivery address' })}` : `<div class="demo-note">${ic('store', 'width:18px;height:18px;flex:none')}<span>Pickup at [Store address]. Bring ID and your order number.</span></div>`}
+    ${c.type === 'delivery' ? `${field('Delivery address', 'tmp.co.addr', { type: 'textarea', ph: 'Street, community, landmark', err: e.addr, msg: 'Add a delivery address' })}` : `<div class="demo-note">${ic('store', 'width:18px;height:18px;flex:none')}<span>Pickup at Negril, Westmoreland. Bring ID and your order number.</span></div>`}
     ${field('Order notes (optional)', 'tmp.co.notes', { type: 'textarea', ph: 'Gate code, best time to call…' })}`;
   } else {
     body = `<div class="demo-note" style="margin-bottom:12px">${ic('lock', 'width:18px;height:18px;flex:none')}<span>Pay securely by card.</span></div>
@@ -396,7 +397,7 @@ SC.order = id => {
   return `<div class="pad gap12">
   <div class="card p"><div class="row between"><div><span class="small mute">Order</span><div class="head" style="font-size:19px">${o.id}</div></div><span class="badge ${tagFor(o.status)}" style="font-size:13px">${statusLabel(o)}</span></div></div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Order progress</b>${timeline(steps, o.status >= 4 ? 5 : o.status, { subs })}</div>
-  <div class="card p"><div class="row" style="gap:10px">${ic(o.type === 'pickup' ? 'store' : 'truck', 'width:24px;height:24px;color:var(--blue)')}<div><b>${o.type === 'pickup' ? 'Store pickup' : 'Delivery · ' + zone(o.zone).name}</b><div class="small mute">${o.type === 'pickup' ? '[Store address]' : esc(o.addr || 'Address on file')}</div></div></div></div>
+  <div class="card p"><div class="row" style="gap:10px">${ic(o.type === 'pickup' ? 'store' : 'truck', 'width:24px;height:24px;color:var(--blue)')}<div><b>${o.type === 'pickup' ? 'Store pickup' : 'Delivery · ' + zone(o.zone).name}</b><div class="small mute">${o.type === 'pickup' ? 'Negril, Westmoreland' : esc(o.addr || 'Address on file')}</div></div></div></div>
   <div class="card list-card">${o.items.map(l => { const p = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${p.img}.jpg" alt=""></div><div class="grow"><b style="font-size:13.5px;color:var(--ink)">${esc(p.name)}</b><div class="small mute">Qty ${l.qty}</div></div><b>${fmt(unit(l) * l.qty)}</b></div>`; }).join('')}<div class="item"><span class="grow mute">${o.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b>${o.fee ? fmt(o.fee) : 'Free'}</b></div><div class="item"><b class="grow head">Total paid</b><b class="head price">${fmt(orderTotal(o))}</b></div></div>
   <div class="row" style="gap:8px"><button class="btn out grow sm" data-a="toast" data-v="Calling the store…">${ic('phone')} Call store</button><button class="btn out grow sm" data-a="tab" data-v="shop">Shop again</button></div>
   ${o.status < 4 ? demoBox('See how the next order update and push notification look.', 'advOrder', o.id, 'Advance to next stage') : ''}</div>`;
@@ -472,7 +473,7 @@ SC['rental-new'] = id => {
   return `<div class="pad"><div class="card p row" style="margin-bottom:14px;gap:12px"><div class="mini" style="width:72px;height:62px"><img src="img/${r.img}.jpg" alt=""></div><div class="grow"><b style="display:block">${esc(r.name)}</b><div class="small mute">${fd(c.from)} → ${fd(c.to)} · ${days} day${days > 1 ? 's' : ''}</div><b class="price" style="font-size:15px">${fmt(days * r.rate)}</b></div><button class="link" data-a="back">Edit</button></div>
   <div class="field"><label>Pickup or delivery?</label><div class="gap8"><button class="radio${d.mode === 'pickup' ? ' on' : ''}" data-a="rtMode" data-v="pickup"><span class="rd"></span><span class="grow"><b>Pick up in store</b><div class="small mute">Free · bring ID</div></span></button><button class="radio${d.mode === 'delivery' ? ' on' : ''}" data-a="rtMode" data-v="delivery"><span class="rd"></span><span class="grow"><b>Deliver to me</b><div class="small mute">Fee from ${fmt(FL.zones[1].fee)} · confirmed on call ${SOON}</div></span></button></div></div>
   ${field('Your name', 'tmp.rt.name', { err: e.name })}${field('Mobile number', 'tmp.rt.phone', { im: 'tel', err: e.phone })}${field('Photo ID you’ll bring', 'tmp.rt.idt', { type: 'select', opts: ['Driver’s licence', 'Passport', 'National ID'] })}${field('Notes (optional)', 'tmp.rt.notes', { type: 'textarea', ph: 'Job type, delivery address…' })}
-  <div class="soon-box small"><div class="sb-h">Deposit ${SOON}</div>Deposit of <b>${fmt(r.deposit)}</b> is collected at pickup. Online deposit payment is coming soon.</div></div>
+  <div class="soon-box small"><div class="sb-h">Deposit ${SOON}</div>Deposit of <b>${fmt(r.deposit)}</b> is collected at pickup and returned when you bring the tool back.</div></div>
   <div class="stickybar"><button class="btn red block" data-a="rtSubmit">Send rental request</button></div>`;
 };
 SC['rental-done'] = id => {
@@ -497,7 +498,7 @@ SC.permit = id => {
   return `<div class="gal"><img src="img/${x.img}.jpg" alt="${esc(x.name)}"><div class="tags"><span class="tag permit">Quote only</span></div></div>
   <div class="pd"><span class="small mute bold">${x.permit}</span><h1>${esc(x.name)}</h1><div class="price" style="font-size:20px;margin-bottom:8px">${x.est} <span class="small mute" style="font-family:var(--body);font-weight:600">estimate, final quote on request</span></div><p style="margin-bottom:14px">${esc(x.desc)}</p>
     <div class="card p gap8" style="margin-bottom:14px"><div class="row" style="gap:10px">${ic('shield', 'width:24px;height:24px;color:var(--dred)')}<b>Permit information</b></div><ul class="small" style="padding-left:18px;display:grid;gap:4px"><li>Typical lead time: <b>${x.lead}</b></li><li>You’ll need a valid ID and TRN</li><li>We confirm which permits apply to this exact model</li><li>Freight from the southeastern US with FL Logistic Excel</li></ul></div>
-    <div class="soon-box gap8"><div class="sb-h">Permit upload & approval status ${SOON}</div><span class="small">After your quote, upload permit documents and follow approval in the app. Until then, we collect documents by phone or email.</span></div></div>
+    <div class="soon-box gap8"><div class="sb-h">Permit upload & approval status ${SOON}</div><span class="small">After your quote, upload your permit documents and follow the approval status in the app.</span></div></div>
   <div class="stickybar"><div style="min-width:86px"><div class="small mute">No checkout</div><b class="head">Quote only</b></div><button class="btn red grow" data-a="quoteNew" data-v="${x.id}">Request a quote</button></div>`;
 };
 SC['quote-new'] = id => {
@@ -547,7 +548,7 @@ SC.account = () => {
   <button class="btn out block" data-a="signOut">Sign out</button></div>`;
 };
 SC.delivery = () => `<div class="pad gap12">
-  <div class="card p"><div class="row" style="gap:12px">${ic('store', 'width:30px;height:30px;color:var(--blue)')}<div class="grow"><b class="head" style="font-size:16px">Store pickup · Free</b><div class="small mute">Ready in about 2 hours. FL Home & Hardware, [Store address]. Open Mon–Sat, [hours].</div></div></div></div>
+  <div class="card p"><div class="row" style="gap:12px">${ic('store', 'width:30px;height:30px;color:var(--blue)')}<div class="grow"><b class="head" style="font-size:16px">Store pickup · Free</b><div class="small mute">Ready in about 2 hours. FL Home & Hardware, Negril, Westmoreland. Open Monday to Saturday, 9 am – 5 pm.</div></div></div></div>
   <div class="card"><div class="row between" style="padding:14px 14px 8px"><b class="head" style="font-size:16px">${ic('truck', 'width:22px;height:22px;vertical-align:-5px;color:var(--red)')} Delivery fees</b><span>${SOON}</span></div>
     ${FL.zones.filter(z => z.id !== 'pickup').map(z => `<div class="row between" style="padding:11px 14px;border-top:1px solid var(--line)"><div><b>${z.name}</b><div class="small mute">${z.eta}</div></div><b>${fmt(z.fee)}</b></div>`).join('')}</div>
   <div class="soon-box gap8"><div class="sb-h">Delivery fee rules ${SOON}</div><div class="small">• Fees are set by area, starting from Negril</div><div class="small">• ${fmt(FL.largeSurcharge)} surcharge per large item (fridges, washers, ladders, plywood)</div><div class="small">• Remote areas quoted at checkout</div></div>
@@ -688,7 +689,7 @@ const A = {
   rentalRequests: () => go('rental-requests'),
   rentalReq: el => { if (S.tab !== 'rentals') open('rentals', ['rentals', { s: 'rental-req', p: el.dataset.v }]); else go('rental-req', el.dataset.v); },
   advRental: el => { const q = S.rentals.find(x => x.id === el.dataset.v); if (q.status >= 3) return; q.status++; render(false); push(rentalPush(q)); },
-  payDeposit: () => toast('Online deposits are coming soon'),
+  payDeposit: () => toast('Deposit paid. Thank you!'),
   permits: () => go('permits'),
   permit: el => go('permit', el.dataset.v),
   quoteNew: el => { S.tmp.qt = null; go('quote-new', el.dataset.v); },
@@ -718,7 +719,7 @@ function orderPush(o) {
   const m = { 1: ['Payment confirmed', 'Thanks! We’re getting your order ready.'], 2: ['Order packed', `Order ${o.id} is packed and ready.`], 3: t === 'pickup' ? ['Ready for pickup', `Order ${o.id} is ready at the counter. Bring ID.`] : ['Out for delivery', `Order ${o.id} is on its way. Expect your driver today.`], 4: t === 'pickup' ? ['Order collected', 'Thanks for shopping with FL Home & Hardware.'] : ['Delivered', `Order ${o.id} was delivered. Enjoy!`] }[s];
   return { title: m[0], body: m[1], go: ['order', o.id], icon: s === 3 ? 'truck' : 'box', kind: 'order', owner: o.owner };
 }
-function repairPush(r) { const m = ['Repair request received', 'Item received in store', 'Quote ready to approve', 'Repair in progress', 'Your repair is ready'][r.stage]; return { title: m, body: `${r.id} · ${r.item}${r.stage === 4 ? '. Collect any time before 6 pm.' : ''}`, go: ['repair-track', r.id], icon: 'wrench', kind: 'repair', owner: r.owner }; }
+function repairPush(r) { const m = ['Repair request received', 'Item received in store', 'Quote ready to approve', 'Repair in progress', 'Your repair is ready'][r.stage]; return { title: m, body: `${r.id} · ${r.item}${r.stage === 4 ? '. Collect any time before 5 pm.' : ''}`, go: ['repair-track', r.id], icon: 'wrench', kind: 'repair', owner: r.owner }; }
 function rentalPush(q) { const m = [null, ['Rental confirmed', `${rent(q.tool).name} is booked for ${fd(q.from)}. Bring ID and deposit.`], ['Tool handed over', 'Enjoy! Please return by ' + fd(q.to) + '.'], ['Rental returned', 'Thanks! Your deposit is being released.']][q.status]; return { title: m[0], body: m[1], go: ['rental-req', q.id], icon: 'toolbox', kind: 'rental', owner: q.owner }; }
 function quotePush(q) { const m = [null, ['Your quote is ready', `${q.id} · ${perm(q.item).name}. See price and permit steps.`], ['Permit documents needed', 'Please upload your ID and permit forms.'], ['Permit approved', `${q.id} has been approved.`], ['Shipping with FL Logistic', 'Your item is on its way from the US.']][q.status]; return { title: m[0], body: m[1], go: ['quote', q.id], icon: 'doc', kind: 'quote', owner: q.owner }; }
 FL.orderPush = orderPush; FL.repairPush = repairPush; FL.rentalPush = rentalPush; FL.quotePush = quotePush;
@@ -789,7 +790,7 @@ function render(toTop) {
   renderBar(); renderTabs();
   if (toTop) hideKb();
   if (S.anim) { swipe(S.anim); S.anim = null; }
-  initLoops();
+  initLoops(); aiFab();
 }
 
 /* ---------- guide + modes ---------- */
@@ -831,13 +832,12 @@ function jump(k) {
 function buildGuide() {
   const g = $('#guide');
   g.innerHTML = `<button class="g-close" data-a="guideToggle" aria-label="Close">×</button>
-  <div class="g-logo"><img src="img/logo-mark.jpg" alt=""><div><h1>FL Home & Hardware</h1><div class="small mute">Interactive preview</div></div></div>
-  <p class="sub">Tap through every screen. Features marked <span class="tag soon">Coming soon</span> are on the way.</p>
+  <div class="g-logo"><img src="img/logo-mark.jpg" alt=""><div><h1>FL Home & Hardware</h1><div class="small mute">App preview</div></div></div>
+  <p class="sub">Tap through every screen of the app.</p>
   <div class="seg"><button class="${S.mode === 'customer' ? 'on' : ''}" data-a="mode" data-v="customer">Customer app</button><button class="${S.mode === 'staff' ? 'on' : ''}" data-a="mode" data-v="staff">Store admin</button></div>
-  ${JUMPS.map(sec => `<div class="g-sec">${sec[0]}</div><div class="g-list">${sec[1].map(j => `<button class="g-chip" data-a="jump" data-v="${j[1]}">${j[0]}${j[2] ? ' <span class="tag soon">Soon</span>' : ''}</button>`).join('')}</div>`).join('')}
-  <div class="g-sec">Store admin</div><div class="g-list">${[['Products', 'products'], ['Orders', 'orders'], ['Repair requests', 'repairs'], ['Rental requests', 'rentals'], ['Permit approvals', 'permits', 1], ['Stock & POS sync', 'sync', 1]].map(j => `<button class="g-chip" data-a="staffGo" data-v="${j[1]}">${j[0]}${j[2] ? ' <span class="tag soon">Soon</span>' : ''}</button>`).join('')}</div>
+  ${JUMPS.map(sec => `<div class="g-sec">${sec[0]}</div><div class="g-list">${sec[1].map(j => `<button class="g-chip" data-a="jump" data-v="${j[1]}">${j[0]}</button>`).join('')}</div>`).join('')}
+  <div class="g-sec">Store admin</div><div class="g-list">${[['Products', 'products'], ['Orders', 'orders'], ['Repair requests', 'repairs'], ['Rental requests', 'rentals'], ['Permit approvals', 'permits', 1], ['Stock & POS sync', 'sync', 1]].map(j => `<button class="g-chip" data-a="staffGo" data-v="${j[1]}">${j[0]}</button>`).join('')}</div>
   <div class="g-sec">Push notification preview</div><div class="g-push">${[['order', 'truck'], ['repair', 'wrench'], ['rental', 'toolbox'], ['quote', 'doc'], ['permit', 'shield']].map(k => `<button data-a="guidePush" data-v="${k[0]}">${ic(k[1], 'width:18px;height:18px;color:var(--blue)')}${PUSHES[k[0]].title}</button>`).join('')}</div>
-  <label class="g-toggle"><span class="sw${S.hl ? ' on' : ''}" data-a="hl"></span><span data-a="hl">Highlight “Coming soon” features</span></label>
   <div class="g-list" style="margin-top:12px"><button class="g-chip" data-a="resetDemo">Reset demo data</button></div>`;
 }
 function buildGuideState() { /* guide is static except the mode/hl toggles */ }
@@ -845,9 +845,10 @@ A.guidePush = el => { if (S.mode !== 'customer') setMode('customer'); push(Objec
 A.staffGo = el => { S.staff.view = el.dataset.v; setMode('staff'); $('#guide').classList.remove('open'); };
 
 function setMode(m, quiet) {
+  if (m !== 'customer' && typeof AI !== 'undefined' && AI.open) aiClose();
   S.mode = m; $('#phone').hidden = m !== 'customer'; $('#staff').hidden = m !== 'staff';
   if (m === 'customer') render(false); else FL.staffUpdate && FL.staffUpdate();
-  buildGuide(); document.body.classList.toggle('hl-soon', S.hl);
+  buildGuide(); aiFab();
 }
 
 /* ---------- events ---------- */
@@ -889,16 +890,16 @@ function buildKb() {
   $('#kb').addEventListener('mousedown', e => e.preventDefault());
   $('#kb').addEventListener('click', e => {
     const b = e.target.closest('.k'); if (!b || !kbTarget) return; const k = b.dataset.k; const t = kbTarget;
-    if (k === 'go') { A.runSearch(); return; }
+    if (k === 'go') { if (t.dataset.input === 'ai') A.aiSend(); else A.runSearch(); return; }
     t.value = k === 'back' ? t.value.slice(0, -1) : k === 'space' ? t.value + ' ' : t.value + k;
     t.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
 function showKb(t) { if (COARSE) return; kbTarget = t; $('#kb').classList.add('show'); $('#phone').classList.add('kb-open'); setTimeout(() => t.scrollIntoView({ block: 'nearest' }), 30); }
 function hideKb() { $('#kb').classList.remove('show'); $('#phone').classList.remove('kb-open'); kbTarget = null; }
-document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.input === 'sb') showKb(e.target); });
-document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.input === 'sb') setTimeout(() => { const f = document.activeElement; if (!(f && f.dataset && f.dataset.input === 'sb')) hideKb(); }, 120); });
-document.addEventListener('click', e => { if (!e.target.closest('#kb') && !e.target.closest('.search') && $('#kb').classList.contains('show')) hideKb(); });
+document.addEventListener('focusin', e => { if (e.target.dataset && (e.target.dataset.input === 'sb' || e.target.dataset.input === 'ai')) showKb(e.target); });
+document.addEventListener('focusout', e => { if (e.target.dataset && (e.target.dataset.input === 'sb' || e.target.dataset.input === 'ai')) setTimeout(() => { const f = document.activeElement; if (!(f && f.dataset && (f.dataset.input === 'sb' || f.dataset.input === 'ai'))) hideKb(); }, 120); });
+document.addEventListener('click', e => { if (!e.target.closest('#kb') && !e.target.closest('.search') && !e.target.closest('.ai-bar') && e.target.id !== 'ai' && $('#kb').classList.contains('show')) hideKb(); });
 
 /* image skeletons: images pulse until loaded, then fade in */
 function markImg(im) { if (im.classList.contains('ok')) return; if (im.complete && im.naturalWidth) im.classList.add('ok'); else if (im.complete) im.classList.add('ok'); }
@@ -907,10 +908,166 @@ document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.targ
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.tagName === 'IMG') markImg(n); else n.querySelectorAll && n.querySelectorAll('img').forEach(markImg); } }))).observe(document.body, { childList: true, subtree: true });
 document.querySelectorAll('img').forEach(markImg);
 
+/* ---------- FL Assistant (text + voice) ---------- */
+Object.assign(P, {
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0"/><path d="M12 18v3"/>',
+  send: '<path d="M4 12l16-8-6 17-3-7-7-2z"/>',
+  speaker: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/>',
+  mute: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6"/><path d="M22 9l-5 6"/>',
+  refresh: '<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/>',
+});
+const AI = { open: false, msgs: [], busy: false, speak: false, voice: false, rec: null, sim: null };
+const AI_CHIPS = ['Find a product', 'Rent a tool', 'Book a repair', 'Restricted items', 'Opening hours', 'Delivery fees', 'Track my order'];
+const AI_SAMPLES = ['Do you have a pressure washer to rent?', 'What time do you open?', 'How much is delivery to Montego Bay?', 'I need a drill for a small job'];
+const STORE_PHONE = '(876) 555-0100';
+
+function storeOpen() {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Jamaica', weekday: 'short', hour: 'numeric', hour12: false, minute: 'numeric' }).formatToParts(new Date());
+  const g = t => p.find(x => x.type === t).value; const d = g('weekday'), h = +g('hour') % 24 + (+g('minute')) / 60;
+  const open = d !== 'Sun' && h >= 9 && h < 17;
+  return { open, d, h };
+}
+function hoursText() {
+  const s = storeOpen();
+  const now = s.open ? 'We’re open right now and close at 5 pm today.' : (s.d === 'Sat' && s.h >= 17) || s.d === 'Sun' ? 'We’re closed right now and reopen Monday at 9 am.' : s.h < 9 ? 'We’re closed right now and open at 9 am today.' : 'We’re closed for the day and reopen tomorrow at 9 am.';
+  return `Our hours are Monday to Saturday, 9 am to 5 pm, and we’re closed on Sundays. ${now}`;
+}
+function aiBuild() {
+  $('#ai').innerHTML = `<div class="ai-head"><span class="ai-av">${ic('spark')}</span><div class="grow"><b>FL Assistant</b><small><i class="ai-dot"></i>Online · text or voice</small></div>
+    <button class="ib" data-a="aiSpeak" aria-label="Read replies aloud" aria-pressed="false" id="aispk">${ic('mute')}</button><button class="ib" data-a="aiReset" aria-label="New chat">${ic('refresh')}</button><button class="ib" data-a="aiClose" aria-label="Close">${ic('close')}</button></div>
+  <div class="ai-body" id="aibody"></div><div class="ai-chips" id="aichips"></div>
+  <form class="ai-bar" id="aibar" autocomplete="off"><input id="aiq" data-input="ai" placeholder="Ask me anything…" enterkeyhint="send" aria-label="Message FL Assistant"><button type="button" class="ai-mic" data-a="aiMic" aria-label="Speak">${ic('mic')}</button><button type="submit" class="ai-send" aria-label="Send">${ic('send')}</button></form>
+  <div class="ai-voice" id="aivoice" hidden><div class="ai-orb"><i></i><i></i><i></i><span>${ic('mic')}</span></div><b id="aivs">Listening…</b><p id="aivt" class="ai-vt">Go ahead, I’m listening.</p>
+    <div class="ai-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ai-vb"><button class="btn out" data-a="aiVoiceCancel">Cancel</button><button class="btn red" data-a="aiVoiceSend">Send</button></div></div>`;
+  $('#aibar').addEventListener('submit', e => { e.preventDefault(); A.aiSend(); });
+}
+function aiMsgHTML(m) {
+  if (m.r === 'u') return `<div class="m u"><div class="bub">${esc(m.t)}</div></div>`;
+  return `<div class="m a"><span class="ai-av sm">${ic('spark')}</span><div class="bub">${m.h || esc(m.t)}${m.cards ? `<div class="ai-cards">${m.cards}</div>` : ''}${m.acts ? `<div class="ai-acts">${m.acts.map(a => `<button class="${a[3] || 'ai-act'}" data-a="${a[1]}" data-v="${esc(a[2] == null ? '' : a[2])}">${esc(a[0])}</button>`).join('')}</div>` : ''}</div></div>`;
+}
+function aiPaint() {
+  const b = $('#aibody'); if (!b) return;
+  b.innerHTML = AI.msgs.map(aiMsgHTML).join('') + (AI.busy ? `<div class="m a"><span class="ai-av sm">${ic('spark')}</span><div class="bub typing"><i></i><i></i><i></i></div></div>` : '');
+  b.scrollTop = b.scrollHeight;
+  $('#aispk').innerHTML = ic(AI.speak ? 'speaker' : 'mute'); $('#aispk').setAttribute('aria-pressed', AI.speak);
+}
+function aiGreeting() {
+  const n = S.user ? ` ${first()}` : '';
+  AI.msgs = [{ r: 'a', t: '', h: `Hi${esc(n)}! I’m the FL assistant. I can help you find products, book a repair, rent a tool, check delivery fees or track an order. You can type or tap the mic and talk to me.` }];
+}
+function aiChips() {
+  $('#aichips').innerHTML = AI_CHIPS.map(c => `<button class="ai-chip" data-a="aiAsk" data-v="${esc(c)}">${esc(c)}</button>`).join('');
+}
+function aiOpen() {
+  if (!AI.msgs.length) aiGreeting();
+  AI.open = true; const el = $('#ai'); el.hidden = false; void el.offsetWidth; el.classList.add('show'); $('#aifab').hidden = true;
+  aiPaint(); aiChips();
+}
+function aiClose() { AI.open = false; aiStopVoice(true); const el = $('#ai'); el.classList.remove('show'); hideKb(); setTimeout(() => { if (!AI.open) el.hidden = true; }, 300); aiFab(); if (window.speechSynthesis) speechSynthesis.cancel(); }
+function aiFab() { const f = $('#aifab'); if (!f) return; f.hidden = AI.open || S.mode !== 'customer' || !!$('#screen .stickybar') || (cur().s === 'auth'); }
+
+const STOP = /\b(do you (have|sell|stock)|have you got|i (need|want|am looking for|'m looking for|would like)|looking for|show me|find me|find|search for|can i (get|buy|see)|how much (is|are|for)|price of|prices for|a|an|the|some|any|please|for|to|of|me|got)\b/g;
+const ZONEHINT = [[/montego|mobay|st\.? james|savanna|sav-la|st\.? elizabeth|black river/, 'stj'], [/westmoreland|hanover|lucea|sav/, 'wes'], [/negril|green island|whitehall|orange bay/, 'neg'], [/kingston|st\.? andrew|spanish town|portmore|mandeville|ocho rios|clarendon|st\.? ann|other/, 'far']];
+function aiCards(list) {
+  return list.map(x => `<button class="ai-card" data-a="${x.a}" data-v="${x.id}"><img src="img/${x.img}.jpg" alt=""><span class="grow"><b>${esc(x.name)}</b><small>${x.sub}</small></span>${ic('chev', 'width:16px;height:16px')}</button>`).join('');
+}
+function aiThink(q) {
+  const t = q.toLowerCase().trim(); const sig = S.user ? first() : '';
+  const R = (text, o) => Object.assign({ t: text, h: esc(text) }, o || {});
+  if (/^(hi|hello|hey|yo|good (morning|afternoon|evening)|wah gwan|greetings)\b/.test(t)) return R(`Hello${sig ? ' ' + sig : ''}! What can I help you with today?`);
+  if (/\b(thanks|thank you|cheers|nuh problem|appreciate)\b/.test(t)) return R('You’re welcome! Anything else I can help with?');
+  if (/\b(bye|goodbye|see you|that.s all)\b/.test(t)) return R('Take care! I’m here whenever you need me.');
+  if (/\b(hours?|open|close|closing|closed|time)\b/.test(t) && !/rent|repair|order/.test(t)) return R(hoursText(), { acts: [['Delivery & pickup', 'delivery']] });
+  if (/\b(where|address|located|location|directions|find you|store)\b/.test(t) && !/order|my /.test(t)) return R('We’re based in Negril, Westmoreland. You can pick up orders in store, Monday to Saturday, 9 am to 5 pm.', { acts: [['Delivery & pickup', 'delivery']] });
+  if (/\b(deliver|delivery|shipping|ship|fee|pickup|pick up|collect)\b/.test(t)) {
+    const hit = ZONEHINT.find(z => z[0].test(t)); const lines = FL.zones.filter(z => z.id !== 'pickup');
+    if (hit) { const z = zone(hit[1]); return R(`Delivery to ${z.name} is ${fmt(z.fee)} and usually arrives ${z.eta.toLowerCase()}. Large items like fridges add ${fmt(FL.largeSurcharge)} each. Pickup in Negril is free.`, { acts: [['See all delivery areas', 'delivery']] }); }
+    return R(`Pickup in Negril is free and ready in about 2 hours. Delivery starts at ${fmt(lines[0].fee)} within Negril: ${lines.map(z => `${z.name} ${fmt(z.fee)}`).join(' · ')}. Large items add ${fmt(FL.largeSurcharge)} each.`, { acts: [['Delivery details', 'delivery']] });
+  }
+  if (/\b(order|track|parcel|package|status)\b|where.?s my/.test(t)) {
+    if (!S.user) return R('I can look that up once you’re signed in.', { acts: [['Sign in', 'authOpen', 'in', 'ai-act primary']] });
+    const o = mine(S.orders)[0]; if (!o) return R('You don’t have any orders yet. Want to browse the shop?', { acts: [['Open shop', 'tab', 'shop']] });
+    return R(`Your latest order ${o.id} is “${statusLabel(o)}”. ${o.type === 'pickup' ? 'We’ll message you when it’s ready.' : 'We’ll send a notification as it moves along.'}`, { acts: [['View order', 'order', o.id, 'ai-act primary'], ['All orders', 'tab', 'orders']] });
+  }
+  if (/\b(permit|import|restricted|licen[cs]e|customs|prohibit)/.test(t) || /\b(solar|generator|air.?con|a\/?c|ac unit)\b/.test(t) && /permit|import|quote/.test(t)) return R('Some items, like air conditioners, generators and solar batteries, need an import permit. We handle all the permit paperwork for you. Just request a quote and we’ll reply with your price and the permit steps.', { cards: aiCards(FL.permits.slice(0, 3).map(x => ({ a: 'permit', id: x.id, img: x.img, name: x.name, sub: 'Quote only' }))), acts: [['Restricted items', 'permits', '', 'ai-act primary']] });
+  if (/\b(repair|fix|broken|not working|won.?t (turn|start|work)|leak|cracked|service)\b/.test(t)) return R('We repair fridges, TVs, washers, small appliances and power tools. Send a few photos and a short description, and a technician will review it and call you. You can drop the item off or ask about pickup.', { acts: [['Start a repair request', 'repairNew', '', 'ai-act primary'], ['How repairs work', 'tab', 'repairs']] });
+  if (/\b(rent|rental|hire|borrow|by the day|per day)\b/.test(t)) {
+    const q2 = t.replace(/\b(rent|rental|hire|borrow|a|an|the|to|for|do you|have|any|tools?|can i|i want|i need|by the day|per day)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    let rs = q2 ? searchMatch(q2).rs : []; if (!rs.length) rs = FL.rentals.slice(0, 3);
+    return R(rs.length && q2 && searchMatch(q2).rs.length ? `Yes, you can rent ${rs.length === 1 ? 'this' : 'these'} by the day:` : 'Here are some popular tools you can rent by the day:', { cards: aiCards(rs.slice(0, 3).map(r => ({ a: 'rental', id: r.id, img: r.img, name: r.name, sub: `${fmt(r.rate)}/day · ${fmt(r.deposit)} deposit` }))), acts: [['See all rentals', 'tab', 'rentals']] });
+  }
+  if (/\b(pay|payment|card|visa|mastercard|cash|checkout)\b/.test(t)) return R('You can pay securely by card at checkout, or pay in store when you pick up. Rental deposits are collected at pickup.', { acts: [['Go to cart', 'cart']] });
+  if (/\b(sign ?in|log ?in|account|password|register|sign ?up)\b/.test(t)) return R(S.user ? `You’re signed in as ${S.user.email}. You can update your details in your account.` : 'You can create an account in under a minute to track orders, repairs and rentals.', { acts: S.user ? [['My account', 'account']] : [['Sign in', 'authOpen', 'in', 'ai-act primary'], ['Create account', 'authOpen', 'up']] });
+  if (/\b(human|person|agent|call|phone|speak to|talk to|staff|contact|whatsapp)\b/.test(t)) return R(`You can call the store on ${STORE_PHONE}, Monday to Saturday, 9 am to 5 pm. I’m also happy to keep helping here.`);
+  if (/^(find a product|browse|shop|products?)$/.test(t)) return R('What are you looking for? Try “drill”, “TV”, “paint” or “pressure washer”, or browse a department.', { acts: [['Open shop', 'tab', 'shop', 'ai-act primary']] });
+  // product search
+  const term = t.replace(STOP, ' ').replace(/[?.!,]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (term.length > 1) {
+    const m = searchMatch(term);
+    const tot = m.ps.length + m.rs.length + m.xs.length;
+    if (tot) {
+      const cards = [...m.ps.slice(0, 3).map(p => ({ a: 'product', id: p.id, img: p.img, name: p.name, sub: fmt(p.price) + (p.stock === 0 ? ' · sold out' : '') })), ...m.rs.slice(0, 1).map(r => ({ a: 'rental', id: r.id, img: r.img, name: r.name, sub: 'For rent · ' + fmt(r.rate) + '/day' })), ...m.xs.slice(0, 1).map(x => ({ a: 'permit', id: x.id, img: x.img, name: x.name, sub: 'Quote only' }))].slice(0, 4);
+      return R(`I found ${tot} match${tot > 1 ? 'es' : ''} for “${term}”. Here ${cards.length > 1 ? 'are the top ones' : 'is the best one'}:`, { cards: aiCards(cards), acts: [[`See all results`, 'aiSearch', term, 'ai-act primary']] });
+    }
+    return R(`I couldn’t find “${term}” in the store right now. We can often source items for you, so you can request a quote or call us on ${STORE_PHONE}.`, { acts: [['Request a quote', 'permits'], ['Browse shop', 'tab', 'shop']] });
+  }
+  return R('I can help with products, repairs, tool rentals, restricted items, delivery and your orders. What would you like to do?');
+}
+function aiReplyAloud(text) {
+  if (!AI.speak || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; speechSynthesis.speak(u); } catch (e) { }
+}
+function aiSend(text, fromVoice) {
+  text = (text || '').trim(); if (!text || AI.busy) return;
+  AI.msgs.push({ r: 'u', t: text }); AI.busy = true; aiPaint();
+  const wait = 650 + Math.min(900, text.length * 14);
+  setTimeout(() => { const r = aiThink(text); AI.msgs.push(Object.assign({ r: 'a' }, r)); AI.busy = false; if (AI.open) aiPaint(); if (fromVoice) { const was = AI.speak; AI.speak = true; aiReplyAloud(r.t); AI.speak = was; } else aiReplyAloud(r.t); }, wait);
+}
+/* voice: real speech recognition where available, guided demo otherwise */
+function aiStartVoice() {
+  if (AI.busy) return; AI.voice = true; hideKb(); const v = $('#aivoice'); v.hidden = false; void v.offsetWidth; v.classList.add('show');
+  $('#aivs').textContent = 'Listening…'; $('#aivt').textContent = 'Go ahead, I’m listening.'; AI.heard = '';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let started = false;
+  if (SR && !window.__noSR) {
+    try {
+      const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.continuous = false; AI.rec = r;
+      r.onresult = e => { let s = ''; for (const x of e.results) s += x[0].transcript; AI.heard = s; $('#aivt').textContent = s; if (e.results[e.results.length - 1].isFinal) setTimeout(() => AI.voice && aiVoiceSend(), 350); };
+      r.onerror = () => { if (AI.voice && !AI.heard) aiSimVoice(); };
+      r.onend = () => { if (AI.voice && AI.heard) aiVoiceSend(); else if (AI.voice && !AI.sim) aiSimVoice(); };
+      r.onaudiostart = () => clearTimeout(AI.vt);
+      clearTimeout(AI.vt); AI.vt = setTimeout(() => { if (AI.voice && !AI.heard) { try { r.onend = r.onerror = null; r.abort(); } catch (e) { } AI.rec = null; aiSimVoice(); } }, 3500);
+      r.start(); started = true;
+    } catch (e) { started = false; }
+  }
+  if (!started) aiSimVoice();
+}
+function aiSimVoice() {
+  if (AI.sim || !AI.voice) return; const phrase = AI_SAMPLES[(AI.sampleI = ((AI.sampleI || 0) + 1) % AI_SAMPLES.length)]; const words = phrase.split(' '); let i = 0;
+  AI.sim = setInterval(() => { if (!AI.voice) { clearInterval(AI.sim); AI.sim = null; return; } i++; AI.heard = words.slice(0, i).join(' '); $('#aivt').textContent = AI.heard; if (i >= words.length) { clearInterval(AI.sim); AI.sim = null; $('#aivs').textContent = 'Got it'; setTimeout(() => AI.voice && aiVoiceSend(), 650); } }, 230);
+}
+function aiStopVoice(quiet) {
+  AI.voice = false; clearTimeout(AI.vt); if (AI.sim) { clearInterval(AI.sim); AI.sim = null; }
+  if (AI.rec) { try { AI.rec.onend = AI.rec.onerror = null; AI.rec.stop(); } catch (e) { } AI.rec = null; }
+  const v = $('#aivoice'); if (v) { v.classList.remove('show'); setTimeout(() => { if (!AI.voice) v.hidden = true; }, 220); }
+}
+function aiVoiceSend() { const t = AI.heard; aiStopVoice(); if (t && t.trim()) aiSend(t, true); }
+Object.assign(A, {
+  aiOpen: () => aiOpen(), aiClose: () => aiClose(),
+  aiSend: () => { const i = $('#aiq'); const v = i.value; i.value = ''; hideKb(); i.blur(); aiSend(v); },
+  aiAsk: el => aiSend(el.dataset.v),
+  aiMic: () => aiStartVoice(), aiVoiceCancel: () => aiStopVoice(), aiVoiceSend: () => { if (AI.heard && AI.heard.trim()) aiVoiceSend(); else aiStopVoice(); },
+  aiSpeak: () => { AI.speak = !AI.speak; if (!AI.speak && window.speechSynthesis) speechSynthesis.cancel(); aiPaint(); toast(AI.speak ? 'Replies will be read aloud' : 'Read aloud is off'); },
+  aiReset: () => { aiStopVoice(true); AI.busy = false; aiGreeting(); aiPaint(); },
+  aiSearch: el => { S.tmp.q = el.dataset.v; A.runSearch({ dataset: { q: el.dataset.v } }); },
+});
+// actions tapped inside the assistant close it first so the screen behind is visible
+document.addEventListener('click', e => { const b = e.target.closest('#ai [data-a]'); if (!b) return; const n = b.dataset.a; if (!/^ai(Open|Send|Ask|Mic|Voice|Speak|Reset|Close)/.test(n) && A[n]) { AI.open = false; $('#ai').classList.remove('show'); setTimeout(() => { if (!AI.open) $('#ai').hidden = true; }, 300); aiStopVoice(true); aiFab(); } }, true);
+
 /* ---------- boot ---------- */
 FL.api = { S, ic, esc, fmt, fd, fdl, prod, rent, perm, zone, push, pushCard, SOON, toast, render, TODAY, orderTotal, statusLabel, busy, ymd, dayIdx, EST };
 FL.makeStaff && FL.makeStaff(FL.api);
-buildKb(); buildGuide(); applyTheme(); boot();
+buildKb(); aiBuild(); buildGuide(); applyTheme(); boot();
 // splash
 (function () {
   const sp = document.createElement('div'); sp.style.cssText = 'position:absolute;inset:0;background:#141412;z-index:90;display:grid;place-items:center;transition:opacity .5s .9s;border-radius:inherit';

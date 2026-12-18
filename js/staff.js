@@ -19,7 +19,8 @@ FL.makeStaff = function (api) {
     const n = S.staff.last; if (!n) return '';
     return `<div class="panel"><div class="ph2">${ic('bell', 'width:18px;height:18px;color:var(--blue)')} Push notification sent to customer <span class="tag v1" style="margin-left:auto">Preview</span></div><div class="pb2"><div class="pushprev">${pushCard(n)}</div><div class="row" style="margin-top:10px"><button class="wpbtn sec2" data-a="sViewPhone">View on phone</button><button class="wpbtn sec2" data-a="sDismissPush">Dismiss</button></div></div></div>`;
   }
-  const soonBanner = (t, d) => `<div class="soon-box" style="margin-bottom:16px"><div class="sb-h">${t} ${SOON}</div><span class="small">${d}</span></div>`;
+  const soonBanner = (t, d) => '';
+  const _unusedBanner = (t, d) => `<div class="soon-box" style="margin-bottom:16px"><div class="sb-h">${t} ${SOON}</div><span class="small">${d}</span></div>`;
 
   /* ---- views ---- */
   const V = {};
