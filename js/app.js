@@ -242,7 +242,7 @@ SC.home = () => {
     <div class="eyebrow">${S.user ? `Welcome back, ${esc(first())}` : 'Welcome to FL Home &amp; Hardware'}</div>
     <h1>BUILD. FIX.<br><em>STOCK UP.</em></h1>
     ${searchBar('hq', 'hsug', 'Search tools, TVs, fridges…', 'margin:0 0 14px;position:relative;z-index:1')}
-    <button class="ask-ai" data-a="aiOpen">${ic('spark')}<span><b>Ask FL Assistant</b><small>Type or talk · products, repairs, rentals</small></span>${ic('mic')}</button>
+    <button class="ask-ai" data-a="aiOpen">${robot('float')}<span><b>Ask FL Assistant</b><small>Type or talk · products, repairs, rentals</small></span>${ic('mic')}</button>
     <div class="big3">
       <button class="shop" data-a="tab" data-v="shop"><span class="ic">${ic3('bag')}</span><span><b>Shop</b><small>Building supplies, electronics, appliances & more</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
       <button class="rep" data-a="tab" data-v="repairs"><span class="ic">${ic3('wrench')}</span><span><b>Repairs</b><small>Send photos, we fix it</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
@@ -302,7 +302,7 @@ function suggestHTML(q) {
 function searchResults(q) {
   if (!q.trim()) return '';
   const { ps, rs, xs } = searchMatch(q);
-  if (!ps.length && !rs.length && !xs.length) return `<div class="empty">${ic('search')}<h3>No results for “${esc(q)}”</h3><p style="margin-bottom:14px">Can’t find it? We can source it for you.</p><div class="gap8"><button class="btn red block" data-a="permits">Request a quote</button><button class="btn out block" data-a="tab" data-v="repairs">Book a repair instead</button><button class="btn ghost block" data-a="aiOpen">${ic('spark', 'width:16px;height:16px;vertical-align:-3px')} Ask FL Assistant</button></div></div>`;
+  if (!ps.length && !rs.length && !xs.length) return `<div class="empty">${ic('search')}<h3>No results for “${esc(q)}”</h3><p style="margin-bottom:14px">Can’t find it? We can source it for you.</p><div class="gap8"><button class="btn red block" data-a="permits">Request a quote</button><button class="btn out block" data-a="tab" data-v="repairs">Book a repair instead</button><button class="btn ghost block" data-a="aiOpen">${robot('xs')} Ask FL Assistant</button></div></div>`;
   return `<div class="pad gap16">${ps.length ? `<div><div class="sec-h"><h2>Products (${ps.length})</h2></div><div class="pgrid">${ps.map(pcard).join('')}</div></div>` : ''}${rs.length ? `<div><div class="sec-h"><h2>Tools for rent (${rs.length})</h2></div><div class="gap8">${rs.map(rentRow).join('')}</div></div>` : ''}${xs.length ? `<div><div class="sec-h"><h2>Restricted items (${xs.length})</h2></div><div class="gap8">${xs.map(permRow).join('')}</div></div>` : ''}</div>`;
 }
 function searchMore() {
@@ -917,6 +917,7 @@ Object.assign(P, {
   mute: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6"/><path d="M22 9l-5 6"/>',
   refresh: '<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/>',
 });
+const robot = c => `<svg class="robot${c ? ' ' + c : ''}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="21" y="52" width="22" height="9" rx="4.5" fill="#016BC0"/><rect x="8" y="33" width="7" height="13" rx="3.5" fill="#016BC0"/><rect x="49" y="33" width="7" height="13" rx="3.5" fill="#016BC0"/><rect x="13" y="22" width="38" height="32" rx="12" fill="#fff" stroke="#C3C7CD" stroke-width="1.5"/><path d="M19 49c6 2.5 20 2.5 26 0" stroke="#E6E8EB" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="18" y="29" width="28" height="19" rx="9.5" fill="#141412"/><g class="rb-eyes"><ellipse cx="26" cy="37.5" rx="3.2" ry="4.2" fill="#6FD0FF"/><ellipse cx="38" cy="37.5" rx="3.2" ry="4.2" fill="#6FD0FF"/></g><path class="rb-mouth" d="M28.5 43.6q3.5 3 7 0" stroke="#6FD0FF" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M16 24c0-9.5 7-15.5 16-15.5S48 14.500 48 24z" fill="#F80208"/><rect x="29.500" y="8.500" width="5" height="13" rx="2.500" fill="#fff" opacity=".92"/><rect x="11.500" y="21.500" width="41" height="5.500" rx="2.750" fill="#D10007"/><path d="M21 15c2-2.500 5-4 8-4.300" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
 const AI = { open: false, msgs: [], busy: false, speak: false, voice: false, rec: null, sim: null };
 const AI_CHIPS = ['Find a product', 'Rent a tool', 'Book a repair', 'Restricted items', 'Opening hours', 'Delivery fees', 'Track my order'];
 const AI_SAMPLES = ['Do you have a pressure washer to rent?', 'What time do you open?', 'How much is delivery to Montego Bay?', 'I need a drill for a small job'];
@@ -934,21 +935,22 @@ function hoursText() {
   return `Our hours are Monday to Saturday, 9 am to 5 pm, and we’re closed on Sundays. ${now}`;
 }
 function aiBuild() {
-  $('#ai').innerHTML = `<div class="ai-head"><span class="ai-av">${ic('spark')}</span><div class="grow"><b>FL Assistant</b><small><i class="ai-dot"></i>Online · text or voice</small></div>
+  $('#ai').innerHTML = `<div class="ai-head"><span class="ai-av">${robot()}</span><div class="grow"><b>FL Assistant</b><small><i class="ai-dot"></i>Online · text or voice</small></div>
     <button class="ib" data-a="aiSpeak" aria-label="Read replies aloud" aria-pressed="false" id="aispk">${ic('mute')}</button><button class="ib" data-a="aiReset" aria-label="New chat">${ic('refresh')}</button><button class="ib" data-a="aiClose" aria-label="Close">${ic('close')}</button></div>
   <div class="ai-body" id="aibody"></div><div class="ai-chips" id="aichips"></div>
   <form class="ai-bar" id="aibar" autocomplete="off"><input id="aiq" data-input="ai" placeholder="Ask me anything…" enterkeyhint="send" aria-label="Message FL Assistant"><button type="button" class="ai-mic" data-a="aiMic" aria-label="Speak">${ic('mic')}</button><button type="submit" class="ai-send" aria-label="Send">${ic('send')}</button></form>
-  <div class="ai-voice" id="aivoice" hidden><div class="ai-orb"><i></i><i></i><i></i><span>${ic('mic')}</span></div><b id="aivs">Listening…</b><p id="aivt" class="ai-vt">Go ahead, I’m listening.</p>
+  <div class="ai-voice" id="aivoice" hidden><div class="ai-orb"><i></i><i></i><i></i><span>${robot('listen')}</span></div><b id="aivs">Listening…</b><p id="aivt" class="ai-vt">Go ahead, I’m listening.</p>
     <div class="ai-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ai-vb"><button class="btn out" data-a="aiVoiceCancel">Cancel</button><button class="btn red" data-a="aiVoiceSend">Send</button></div></div>`;
+  $('#aifab').innerHTML = robot('float') + '<span>Ask</span>';
   $('#aibar').addEventListener('submit', e => { e.preventDefault(); A.aiSend(); });
 }
 function aiMsgHTML(m) {
   if (m.r === 'u') return `<div class="m u"><div class="bub">${esc(m.t)}</div></div>`;
-  return `<div class="m a"><span class="ai-av sm">${ic('spark')}</span><div class="bub">${m.h || esc(m.t)}${m.cards ? `<div class="ai-cards">${m.cards}</div>` : ''}${m.acts ? `<div class="ai-acts">${m.acts.map(a => `<button class="${a[3] || 'ai-act'}" data-a="${a[1]}" data-v="${esc(a[2] == null ? '' : a[2])}">${esc(a[0])}</button>`).join('')}</div>` : ''}</div></div>`;
+  return `<div class="m a"><span class="ai-av sm">${robot()}</span><div class="bub">${m.h || esc(m.t)}${m.cards ? `<div class="ai-cards">${m.cards}</div>` : ''}${m.acts ? `<div class="ai-acts">${m.acts.map(a => `<button class="${a[3] || 'ai-act'}" data-a="${a[1]}" data-v="${esc(a[2] == null ? '' : a[2])}">${esc(a[0])}</button>`).join('')}</div>` : ''}</div></div>`;
 }
 function aiPaint() {
   const b = $('#aibody'); if (!b) return;
-  b.innerHTML = AI.msgs.map(aiMsgHTML).join('') + (AI.busy ? `<div class="m a"><span class="ai-av sm">${ic('spark')}</span><div class="bub typing"><i></i><i></i><i></i></div></div>` : '');
+  b.innerHTML = (AI.msgs.length <= 1 ? `<div class="ai-hero">${robot('big float')}<b>FL Assistant</b><small>Your Home &amp; Hardware helper</small></div>` : '') + AI.msgs.map(aiMsgHTML).join('') + (AI.busy ? `<div class="m a"><span class="ai-av sm">${robot('think')}</span><div class="bub typing"><i></i><i></i><i></i></div></div>` : '');
   b.scrollTop = b.scrollHeight;
   $('#aispk').innerHTML = ic(AI.speak ? 'speaker' : 'mute'); $('#aispk').setAttribute('aria-pressed', AI.speak);
 }
@@ -1020,9 +1022,9 @@ function aiReplyAloud(text) {
 }
 function aiSend(text, fromVoice) {
   text = (text || '').trim(); if (!text || AI.busy) return;
-  AI.msgs.push({ r: 'u', t: text }); AI.busy = true; aiPaint();
+  AI.msgs.push({ r: 'u', t: text }); AI.busy = true; aiPaint(); $('#ai .ai-head .robot').classList.add('think');
   const wait = 650 + Math.min(900, text.length * 14);
-  setTimeout(() => { const r = aiThink(text); AI.msgs.push(Object.assign({ r: 'a' }, r)); AI.busy = false; if (AI.open) aiPaint(); if (fromVoice) { const was = AI.speak; AI.speak = true; aiReplyAloud(r.t); AI.speak = was; } else aiReplyAloud(r.t); }, wait);
+  setTimeout(() => { const r = aiThink(text); AI.msgs.push(Object.assign({ r: 'a' }, r)); AI.busy = false; if (AI.open) { aiPaint(); $('#ai .ai-head .robot').classList.remove('think'); } if (fromVoice) { const was = AI.speak; AI.speak = true; aiReplyAloud(r.t); AI.speak = was; } else aiReplyAloud(r.t); }, wait);
 }
 /* voice: real speech recognition where available, guided demo otherwise */
 function aiStartVoice() {

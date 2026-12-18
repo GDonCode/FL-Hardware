@@ -444,12 +444,12 @@ img.ok.fade{animation:imgIn .3s ease-out}
 
 /* ---------- FL Assistant ---------- */
 .ask-ai{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:11px 14px;margin:0 0 16px;position:relative;z-index:1}
-.ask-ai>svg:first-child{width:22px;height:22px;flex:none;color:#fff}
+.ask-ai>.robot{width:40px;height:40px;flex:none;background:#fff;border-radius:50%;padding:3px}
 .ask-ai span{flex:1;display:grid;line-height:1.25}.ask-ai b{font-size:14px;font-weight:800}.ask-ai small{font-size:12px;opacity:.75}
-.ask-ai>svg:last-child{width:34px;height:34px;padding:8px;border-radius:50%;background:var(--red);flex:none}
+.ask-ai>svg:last-of-type:not(.robot){width:34px;height:34px;padding:8px;border-radius:50%;background:var(--red);flex:none}
 .ask-ai:active{transform:scale(.99)}
 .ai-fab{position:absolute;right:14px;bottom:86px;z-index:30;display:flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 12px;border-radius:22px;background:linear-gradient(135deg,var(--blue),#0a4f8f);color:#fff;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(1,107,192,.45),inset 0 1px 0 rgba(255,255,255,.3);animation:fabIn .4s cubic-bezier(.2,.9,.3,1.2)}
-.ai-fab svg{width:20px;height:20px}
+.ai-fab .robot{width:34px;height:34px;margin:-2px 0 -2px -4px;background:#fff;border-radius:50%;padding:2px}
 .ai-fab:active{transform:scale(.95)}
 .phone.kb-open .ai-fab{display:none}
 @keyframes fabIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
@@ -461,8 +461,8 @@ img.ok.fade{animation:imgIn .3s ease-out}
 .ai-head b{display:block;font-family:var(--head);font-size:15px;color:var(--ink);line-height:1.1}
 .ai-head small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
 .ai-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
-.ai-av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--red));color:#fff;display:grid;place-items:center;flex:none}
-.ai-av svg{width:20px;height:20px}.ai-av.sm{width:28px;height:28px}.ai-av.sm svg{width:15px;height:15px}
+.ai-av{width:44px;height:44px;border-radius:50%;background:#DCEBFA;display:grid;place-items:center;flex:none;overflow:hidden}
+.ai-av svg{width:88%;height:88%;margin-top:3px}.ai-av.sm{width:32px;height:32px}
 .ai-head .ib{width:36px;height:36px}
 .ai-body{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:12px;background:var(--mist);scroll-behavior:smooth}
 .ai .m{display:flex;gap:8px;align-items:flex-end;animation:msgIn .28s cubic-bezier(.2,.9,.3,1)}
@@ -497,8 +497,8 @@ img.ok.fade{animation:imgIn .3s ease-out}
 .ai-voice b{font-family:var(--head);font-size:20px}
 .ai-vt{min-height:70px;font-size:18px;line-height:1.4;max-width:300px;opacity:.95}
 .ai-orb{position:relative;width:110px;height:110px;display:grid;place-items:center;margin-bottom:6px}
-.ai-orb span{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--red));display:grid;place-items:center;z-index:1;box-shadow:0 0 30px rgba(1,107,192,.6)}
-.ai-orb span svg{width:34px;height:34px;color:#fff}
+.ai-orb span{width:92px;height:92px;border-radius:50%;background:#DCEBFA;overflow:hidden;display:grid;place-items:center;z-index:1;box-shadow:0 0 30px rgba(1,107,192,.6)}
+.ai-orb span svg{width:70px;height:70px}
 .ai-orb i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.35);animation:orb 2s ease-out infinite}
 .ai-orb i:nth-child(2){animation-delay:.6s}.ai-orb i:nth-child(3){animation-delay:1.2s}
 @keyframes orb{from{transform:scale(.75);opacity:.9}to{transform:scale(1.5);opacity:0}}
@@ -512,3 +512,21 @@ img.ok.fade{animation:imgIn .3s ease-out}
 
 .ai-vb .btn.out{background:transparent!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.5)!important}
 .ai-fab{z-index:44}
+
+/* robot avatar */
+.robot{display:block;overflow:visible}
+.robot .rb-eyes{transform-box:fill-box;transform-origin:center;animation:rbBlink 4.6s infinite}
+@keyframes rbBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.robot.think .rb-eyes{animation:rbLook .9s ease-in-out infinite}
+@keyframes rbLook{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}
+.robot.listen .rb-eyes{animation:rbListen 1s ease-in-out infinite}
+@keyframes rbListen{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.robot.listen .rb-mouth{opacity:0}
+.robot.float{animation:rbBob 3.2s ease-in-out infinite}
+@keyframes rbBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.robot.xs{display:inline-block;width:22px;height:22px;vertical-align:-6px;margin-right:2px}
+.ai-hero{display:grid;justify-items:center;gap:2px;padding:10px 0 6px;text-align:center}
+.ai-hero .robot.big{width:96px;height:96px;margin-bottom:6px;filter:drop-shadow(0 8px 10px rgba(1,107,192,.25))}
+.ai-hero b{font-family:var(--head);font-size:17px;color:var(--ink)}.ai-hero small{color:var(--mute);font-size:13px}
+[data-theme=dark] .ai-av,[data-theme=dark] .ai-orb span{background:#1d3347}
+@media (prefers-reduced-motion:reduce){.robot,.robot .rb-eyes{animation:none!important}}
