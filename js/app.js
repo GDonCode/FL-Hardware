@@ -68,6 +68,11 @@ const fdl = s => pd(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'sho
 const TODAY = ymd(new Date());
 const dayIdx = s => Math.round(pd(s).getTime() / 86400000);
 const diffDays = (a, b) => dayIdx(b) - dayIdx(a) + 1;
+const rentCost = q => { const r = rent(q.tool), days = diffDays(q.from, q.to), base = days * r.rate; const op = q.op === 'ours' && r.op ? days * r.op.rate : 0; const haul = (r.machinery || q.mode === 'delivery') && r.haul ? r.haul : 0; return { days, base, op, haul, total: base + op + haul }; };
+const myVerif = () => S.user ? (S.verifs || []).find(v => v.owner === S.user.email) : null;
+const verifyState = () => { const v = myVerif(); return !v ? 'none' : v.status; };
+const verifyBadge = s => ({ verified: ['g', 'ID verified'], pending: ['y', 'In review'], changes: ['r', 'Changes needed'], none: ['k', 'Not verified'] }[s]);
+function verifyGate(next) { const s = verifyState(); if (s === 'none' || s === 'changes') { S.tmp.after = next; S.tmp.vf = null; go('verify'); return true; } return false; }
 function busy(toolId, dstr) {
   const ti = FL.rentals.findIndex(r => r.id === toolId);
   if (((dayIdx(dstr) + ti * 4) % 13 + 13) % 13 < 3) return true;
@@ -81,12 +86,12 @@ const S = Object.assign({
   cart: [], tmp: {}, hl: false, unreadClear: 0,
   prefs: { orders: true, repairs: true, rentals: true, quotes: true, offers: false },
   staff: { view: 'dashboard', drawer: null, pq: '', pcat: 'all', last: null },
-  counters: { order: 1043, repair: 2208, rental: 3311, quote: 4106 },
+  counters: { order: 1043, repair: 2208, rental: 3311, quote: 4106, verif: 920, project: 5002 },
 }, FL.seed());
 FL.S = S;
 const DEMO = { name: 'Marcia Brown', email: 'marcia@example.com', phone: '876 555 0142', pw: 'demo1234' };
 S.user = null; S.users = [Object.assign({}, DEMO)];
-const own = () => ['orders', 'repairs', 'rentals', 'quotes', 'notifs'].forEach(k => S[k].forEach(x => { x.owner = DEMO.email; }));
+const own = () => ['orders', 'repairs', 'rentals', 'quotes', 'notifs', 'projects'].forEach(k => S[k].forEach(x => { x.owner = DEMO.email; }));
 own();
 const mine = arr => S.user ? arr.filter(x => x.owner === S.user.email) : [];
 const me = () => S.user || {};
@@ -128,6 +133,8 @@ function openTarget(g) {
     quote: () => open('orders', ['orders', { s: 'quote', p: id }]),
     product: () => open('shop', ['shop', { s: 'product', p: id }]),
     notifs: () => open('home', ['home', 'notifs']),
+    verify: () => open('rentals', ['rentals', 'verify']),
+    project: () => open('orders', ['orders', { s: 'project', p: id }]),
   };
   (m[k] || (() => { }))();
 }
@@ -189,11 +196,11 @@ function stockTag(p) {
   return '<span class="badge g">In stock</span>';
 }
 function pcard(p) {
-  const tags = (p.badge ? `<span class="tag sale">${p.badge}</span>` : '') + (p.stock === 0 ? '<span class="tag out">Sold out</span>' : p.stock <= 5 ? '<span class="tag low">Low stock</span>' : '');
+  const tags = (p.badge ? `<span class="tag sale">${p.badge}</span>` : '') + (p.rent ? '<span class="tag rb">Rent or buy</span>' : '') + (p.stock === 0 ? '<span class="tag out">Sold out</span>' : p.stock <= 5 ? '<span class="tag low">Low stock</span>' : '');
   return `<button class="pc" data-a="product" data-v="${p.id}"><div class="ph"><img src="img/${p.img}.jpg" alt="${esc(p.name)}" style="object-position:${p.pos || 'center'}"><div class="tags">${tags}</div></div><div class="bd"><span class="br">${esc(p.brand)}</span><span class="nm">${esc(p.name)}</span><span class="price">${fmt(p.price)}${p.was ? `<span class="was">${fmt(p.was)}</span>` : ''}</span></div></button>`;
 }
 function rentRow(r) {
-  return `<button class="lrow" data-a="rental" data-v="${r.id}"><div class="lph"><img src="img/${r.img}.jpg" alt="${esc(r.name)}"></div><div class="grow gap8" style="align-content:center;gap:4px"><div><span class="tag rent">For rent</span></div><b class="head" style="font-size:14.5px">${esc(r.name)}</b><div class="price">${fmt(r.rate)} <span style="font-family:var(--body);font-weight:700;font-size:13px;color:var(--ink)">/ day</span></div><span class="small mute">${esc(r.tag)} · ${esc(r.fuel)}</span></div></button>`;
+  return `<button class="lrow" data-a="rental" data-v="${r.id}"><div class="lph"><img src="img/${r.img}.jpg" alt="${esc(r.name)}"></div><div class="grow gap8" style="align-content:center;gap:4px"><div><span class="tag rent">For rent</span> <span class="tag rb">${r.machinery ? 'Operator available' : 'Rent or buy'}</span></div><b class="head" style="font-size:14.5px">${esc(r.name)}</b><div class="price">${fmt(r.rate)} <span style="font-family:var(--body);font-weight:700;font-size:13px;color:var(--ink)">/ day</span></div><span class="small mute">${esc(r.tag)} · ${esc(r.fuel)}</span></div></button>`;
 }
 function permRow(x) {
   return `<button class="lrow" data-a="permit" data-v="${x.id}"><div class="lph"><img src="img/${x.img}.jpg" alt="${esc(x.name)}"></div><div class="grow" style="display:grid;gap:4px;align-content:center"><div><span class="tag permit">Quote only</span></div><b class="head" style="font-size:14.5px">${esc(x.name)}</b><div class="price" style="font-size:14px">${x.est}</div><span class="small mute">Lead time ${x.lead}</span></div></button>`;
@@ -221,7 +228,7 @@ const TITLES = {
   delivery: 'Delivery & pickup', notifs: 'Notifications', 'repair-new': 'Book a repair', 'repair-done': 'Request sent',
   'repair-track': 'Repair job', 'rental-new': 'Request rental', 'rental-done': 'Request sent', 'rental-requests': 'My rental requests', 'rental-req': 'Rental request',
   permits: 'Restricted items', 'quote-new': 'Request a quote', 'quote-done': 'Quote requested', quote: 'Permit & quote status', confirm: 'Order placed', order: 'Order status',
-  product: 'Product', category: 'Category', account: 'My account', rental: 'Rent a tool', permit: 'Permit item',
+  verify: 'ID verification', turnkey: 'Turnkey projects', 'turnkey-new': 'Start a project', 'turnkey-done': 'Request sent', project: 'Project', product: 'Product', category: 'Category', account: 'My account', rental: 'Rent a tool', permit: 'Permit item',
 };
 function titleOf(e) {
   if (e.s === 'auth') return S.tmp.au && S.tmp.au.mode === 'up' ? 'Create account' : 'Sign in';
@@ -251,7 +258,8 @@ SC.home = () => {
   <div class="sec"><div class="sec-h"><h2>Popular right now</h2><a data-a="tab" data-v="shop">View all</a></div>
     <div class="hscroll ctr" data-loop="${feat.length}">${[0, 1, 2].map(() => feat.map(pcard).join('')).join('')}</div></div>
   <div class="sec sub" style="padding-top:12px"><div class="sec-h"><h2>Departments</h2><a data-a="tab" data-v="shop">Browse all</a></div>
-    <div class="cats sm">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}</div></div>
+    <div class="cats sm">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="turnkey">${catIcon('project', 4)}Turnkey projects</button></div></div>
+  <div class="sec"><button class="turnkey" data-a="turnkey"><span class="tk-ic">${ic('project')}</span><span class="tk-tx"><em>Turnkey projects</em><b>We source it. We build it.</b><small>From a new roof to a hotel fit-out: we supply every material and handle the build.</small></span><span class="tk-go">${ic('chev')}</span></button></div>
   ${!S.user ? `<div class="sec"><button class="status-card" data-a="authOpen">${ic('user', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b>Sign in or create an account</b><div class="small mute">Track orders, repairs and rentals in one place</div></div>${ic('chev', 'width:18px;height:18px')}</button></div>` : act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
   <div class="sec gap12">
     <button class="pro" data-a="permits"><span class="pro-stripe"></span><span class="pro-body"><span class="pro-ic"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#fff"/><circle cx="32" cy="32" r="19" fill="none" stroke="#F80208" stroke-width="7"/><path d="M19 45L45 19" stroke="#F80208" stroke-width="7" stroke-linecap="round"/></svg></span><span class="pro-tx"><em>We handle the permits</em><b>Restricted items</b><span class="pro-p">Some items can’t be brought in without an import permit: ACs, generators, solar batteries and more. We take care of all the permit paperwork for you.</span></span></span><span class="pro-cta">Check an item ${ic('chev', 'width:16px;height:16px')}</span></button>
@@ -263,28 +271,32 @@ SC.home = () => {
 SC.shop = () => `
   <div class="pad" style="padding-bottom:4px">${searchBar('sq', 'ssug', 'Search products, tools, restricted items', '')}</div>
   <div class="sec" style="padding-top:10px"><div class="sec-h"><h2>Departments</h2></div>
-    <div class="cats">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="permits">${catIcon('doc', 5)}Restricted items</button></div></div>
+    <div class="cats">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="turnkey">${catIcon('project', 4)}Turnkey projects</button><button class="cat" data-a="permits">${catIcon('doc', 5)}Restricted items</button></div></div>
   <div class="sec"><div class="sec-h"><h2>All products</h2><span class="small mute">${FL.products.filter(p => !p.hidden).length} items</span></div>
     <div class="pgrid">${FL.products.filter(p => !p.hidden).map(pcard).join('')}</div></div>`;
 
 SC.category = id => {
-  const c = FL.categories.find(x => x.id === id); const sort = S.tmp.sort || 'feat';
-  let list = FL.products.filter(p => p.cat === id && !p.hidden);
+  const c = FL.categories.find(x => x.id === id); const sort = S.tmp.sort || 'feat'; const sub = S.tmp.sub || 'all';
+  let list = FL.products.filter(p => p.cat === id && !p.hidden && (sub === 'all' || p.sub === sub));
   if (sort === 'lo') list = [...list].sort((a, b) => a.price - b.price);
   if (sort === 'hi') list = [...list].sort((a, b) => b.price - a.price);
   if (S.tmp.stockOnly) list = list.filter(p => p.stock > 0);
-  return `<div class="pad" style="padding-bottom:6px"><div class="row" style="gap:12px"><span style="width:44px;height:44px;border-radius:12px;background:var(--surf);display:grid;place-items:center;border:1px solid var(--line)">${catIcon(c.icon, 1).replace('<svg', '<svg width="26" height="26"')}</span><div><h2>${c.name}</h2><span class="small mute">${c.blurb}</span></div></div></div>
-  <div class="pill-row"><button class="pill${sort === 'feat' ? ' on' : ''}" data-a="sort" data-v="feat">Featured</button><button class="pill${sort === 'lo' ? ' on' : ''}" data-a="sort" data-v="lo">Price: low–high</button><button class="pill${sort === 'hi' ? ' on' : ''}" data-a="sort" data-v="hi">Price: high–low</button><button class="pill${S.tmp.stockOnly ? ' on' : ''}" data-a="stockOnly">In stock only</button></div>
-  <div class="pad" style="padding-top:6px">${list.length ? `<div class="pgrid">${list.map(pcard).join('')}</div>` : `<div class="empty">${ic('box')}<h3>Nothing here yet</h3><p>Try another filter.</p></div>`}</div>`;
+  const banner = id === 'tools' ? `<div class="pad" style="padding-top:0;padding-bottom:4px"><div class="rb-banner"><span class="rb-ic">${ic('toolbox')}</span><div class="grow"><b>Every tool: rent or buy</b><div class="small">Rent by the day, or buy it outright. Tap any tool to switch.</div></div><button class="btn dark sm" data-a="tab" data-v="rentals">Rent heavy machinery</button></div></div>`
+    : id === 'hotelier' ? `<div class="pad" style="padding-top:0;padding-bottom:4px"><div class="rb-banner"><span class="rb-ic">${ic('hotel')}</span><div class="grow"><b>Buying for a property?</b><div class="small">Bulk and contract pricing for hotels, villas and guest houses.</div></div><button class="btn dark sm" data-a="bulkQuote" data-v="">Get a bulk quote</button></div></div>` : '';
+  return `<div class="pad" style="padding-bottom:6px"><div class="row" style="gap:12px"><span style="width:44px;height:44px;border-radius:12px;background:var(--surf);display:grid;place-items:center;border:1px solid var(--line)">${catIcon(c.icon, 1).replace('<svg', '<svg width="26" height="26"')}</span><div><h2>${c.name}</h2><span class="small mute">${c.blurb}</span></div></div></div>${banner}
+  <div class="pill-row"><button class="pill${sub === 'all' ? ' on' : ''}" data-a="subcat" data-v="all">All</button>${(c.subs || []).map(s => `<button class="pill${sub === s[0] ? ' on' : ''}" data-a="subcat" data-v="${s[0]}">${s[1]}</button>`).join('')}</div>
+  <div class="pill-row" style="padding-top:0"><button class="pill sm${sort === 'feat' ? ' on' : ''}" data-a="sort" data-v="feat">Featured</button><button class="pill sm${sort === 'lo' ? ' on' : ''}" data-a="sort" data-v="lo">Price: low–high</button><button class="pill sm${sort === 'hi' ? ' on' : ''}" data-a="sort" data-v="hi">Price: high–low</button><button class="pill sm${S.tmp.stockOnly ? ' on' : ''}" data-a="stockOnly">In stock only</button></div>
+  <div class="pad" style="padding-top:6px">${list.length ? `<div class="pgrid">${list.map(pcard).join('')}</div>` : `<div class="empty">${ic('box')}<h3>Nothing here yet</h3><p>Try another filter.</p></div>`}</div><div style="height:20px"></div>`;
 };
 
+const subName = p => { const c = FL.categories.find(x => x.id === p.cat); const s = c && (c.subs || []).find(x => x[0] === p.sub); return s ? s[1] : ''; };
 function searchMatch(q) {
   const t = q.trim().toLowerCase(); if (!t) return { ps: [], rs: [], xs: [] };
   const syn = { tv: 'television', fridge: 'refrigerator', ac: 'air conditioner', vacuum: 'vac', hoover: 'vac' };
   const words = t.split(/\s+/).map(w => syn[w] ? [w, syn[w]] : [w]);
   const hit = s => { const hay = s.toLowerCase(); return words.every(alts => alts.some(x => hay.includes(x))); };
   return {
-    ps: FL.products.filter(p => !p.hidden && hit([p.name, p.brand, p.desc, p.sku, FL.categories.find(c => c.id === p.cat).name].join(' '))),
+    ps: FL.products.filter(p => !p.hidden && hit([p.name, p.brand, p.desc, p.sku, FL.categories.find(c => c.id === p.cat).name, subName(p), p.rent ? 'rent or buy' : '', p.bulk ? 'bulk hotel' : ''].join(' '))),
     rs: FL.rentals.filter(r => hit([r.name, r.tag, r.desc, 'rent rental hire'].join(' '))),
     xs: FL.permits.filter(x => hit([x.name, x.desc, 'import permit quote restricted'].join(' '))),
   };
@@ -315,12 +327,13 @@ SC.product = id => {
   const opt = S.tmp.opt || (p.opts ? p.opts[0] : null);
   const eta = p.large ? 'Large item: delivery surcharge applies' : 'Free pickup in ~2 hours';
   return `<div class="gal"><img src="img/${p.img}.jpg" alt="${esc(p.name)}" style="object-position:${p.pos || 'center'}"><div class="tags">${p.badge ? `<span class="tag sale">${p.badge}</span>` : ''}</div></div>
-  <div class="pd"><span class="small mute bold">${esc(p.brand)} · ${p.sku}</span><h1>${esc(p.name)}</h1>
+  <div class="pd">${p.rent ? `<div class="seg rb" style="margin-bottom:14px"><button class="on">Buy · ${fmt(p.price)}</button><button data-a="rental" data-v="${p.rent}">Rent · ${fmt(rent(p.rent).rate)}/day</button></div>` : ''}<span class="small mute bold">${esc(p.brand)} · ${p.sku}</span><h1>${esc(p.name)}</h1>
     <div class="row between" style="margin-bottom:12px"><div class="price" style="font-size:22px">${fmt(p.price)}${p.was ? `<span class="was">${fmt(p.was)}</span>` : ''}</div>${stockTag(p)}</div>
     <p style="margin-bottom:14px">${esc(p.desc)}</p>
     ${p.opts ? `<div class="lbl" style="margin-bottom:6px">Mounting</div><div class="opt" style="margin-bottom:14px">${p.opts.map(o => `<button class="${o === opt ? 'on' : ''}" data-a="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
     <div class="row between" style="margin-bottom:14px"><span class="lbl">Quantity</span><div class="stepper"><button data-a="qty" data-v="-1" aria-label="Less">−</button><span>${qty}</span><button data-a="qty" data-v="1" aria-label="More">+</button></div></div>
     <button class="status-card" data-a="delivery" style="margin-bottom:16px">${ic('truck', 'width:24px;height:24px;color:var(--red)')}<div class="grow"><b>Delivery or pickup</b><div class="small mute">${eta}</div></div>${ic('chev', 'width:18px;height:18px')}</button>
+    ${p.bulk ? `<div class="rb-banner" style="margin-bottom:16px"><span class="rb-ic">${ic('hotel')}</span><div class="grow"><b>Need a larger quantity?</b><div class="small">Bulk and contract pricing for builders, hotels and villas.</div></div><button class="btn dark sm" data-a="bulkQuote" data-v="${esc(p.name)}">Bulk quote</button></div>` : ''}
     <h3 style="margin-bottom:8px;font-size:15px">Specifications</h3><dl class="kv" style="margin-bottom:18px">${p.specs.map(s => `<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join('')}</dl>
     ${rel.length ? `<h3 style="margin-bottom:10px;font-size:15px">You may also like</h3><div class="hscroll">${rel.map(pcard).join('')}</div>` : ''}
   </div>
@@ -339,7 +352,7 @@ SC.cart = () => {
     <div class="soon-box small"><div class="sb-h">Delivery fee rules ${SOON}</div>Delivery fee depends on your area · large-item surcharge ${fmt(FL.largeSurcharge)} each.</div>` : `<div class="small"><b>Free</b> · ready in about 2 hours at the store counter. We’ll send a push when your order is ready.</div>`}
   </div>
   <div class="card p gap8"><div class="row between"><span>Subtotal (${cartCount()} items)</span><b>${fmt(sub)}</b></div><div class="row between"><span>${f.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b>${fee ? fmt(fee) : 'Free'}</b></div><div class="hr" style="margin:2px 0"></div><div class="row between"><b class="head">Total</b><b class="head price" style="font-size:19px">${fmt(sub + fee)}</b></div><span class="small mute">Prices include GCT.</span></div>
-  </div><div class="stickybar"><button class="btn red block" data-a="checkout">Checkout · ${fmt(sub + fee)}</button></div>`;
+  <div class="row" style="gap:8px"><button class="btn out grow sm" data-a="printCart">${ic('print')} Print cart</button><button class="btn out grow sm" data-a="speakOrder">${ic('speaker')} Read it to me</button></div></div><div class="stickybar"><button class="btn red block" data-a="checkout">Checkout · ${fmt(sub + fee)}</button></div>`;
 };
 
 function co() {
@@ -365,7 +378,8 @@ SC.checkout = () => {
     ${field('Name on card', 'tmp.co.cname', { err: e.cname })}
     <button class="btn ghost sm" data-a="testCard" style="margin-bottom:14px">Use sample card</button>
     <div class="card p gap8"><b class="head" style="font-size:15px">Order summary</b>${S.cart.map(l => `<div class="row between small"><span>${l.qty} × ${esc(prod(l.id).name)}</span><b>${fmt(unit(l) * l.qty)}</b></div>`).join('')}<div class="hr" style="margin:2px 0"></div>
-      <div class="row between small"><span>${c.type === 'pickup' ? 'Pickup' : 'Delivery · ' + zone(c.zone).name}</span><b>${fee ? fmt(fee) : 'Free'}</b></div><div class="row between"><b class="head">Total</b><b class="head price" style="font-size:19px">${fmt(sub + fee)}</b></div></div>`;
+      <div class="row between small"><span>${c.type === 'pickup' ? 'Pickup' : 'Delivery · ' + zone(c.zone).name}</span><b>${fee ? fmt(fee) : 'Free'}</b></div><div class="row between"><b class="head">Total</b><b class="head price" style="font-size:19px">${fmt(sub + fee)}</b></div></div>
+    <div class="row" style="gap:8px"><button class="btn out grow sm" data-a="printCheckout">${ic('print')} Print summary</button><button class="btn out grow sm" data-a="speakOrder">${ic('speaker')} Read it to me</button></div>`;
   }
   return `${bar}<div class="pad">${body}</div><div class="stickybar">${c.step > 1 ? `<button class="btn out" data-a="coBack" style="min-width:90px">Back</button>` : ''}<button class="btn red grow" data-a="coNext" id="conext">${c.step === 3 ? 'Pay ' + fmt(sub + fee) : 'Continue'}</button></div>`;
 };
@@ -375,18 +389,19 @@ SC.confirm = id => {
   return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:23px;margin-bottom:6px">Thank you, ${esc(o.name.split(' ')[0])}!</h1><p class="mute" style="margin-bottom:14px">Order <span class="ref">${o.id}</span> is confirmed.</p>
   <div class="card p" style="text-align:left;margin-bottom:12px"><div class="row" style="gap:10px;margin-bottom:8px">${ic(o.type === 'pickup' ? 'store' : 'truck', 'width:24px;height:24px;color:var(--blue)')}<div><b>${o.type === 'pickup' ? 'Store pickup' : 'Delivery · ' + zone(o.zone).name}</b><div class="small mute">${o.type === 'pickup' ? 'We’ll push you when it’s ready (~2 hrs)' : zone(o.zone).eta}</div></div></div><div class="hr"></div><div class="row between"><span>Total paid</span><b class="head">${fmt(orderTotal(o))}</b></div></div>
   <div class="demo-note" style="text-align:left;margin-bottom:14px">${ic('bell', 'width:18px;height:18px;flex:none')}<span>You’ll get a push notification at each step. A preview is on its way…</span></div>
-  <div class="gap8"><button class="btn red block" data-a="order" data-v="${o.id}">Track order</button><button class="btn out block" data-a="tab" data-v="shop">Continue shopping</button></div></div>`;
+  <div class="gap8"><button class="btn red block" data-a="order" data-v="${o.id}">Track order</button><button class="btn out block" data-a="printOrder" data-v="${o.id}">${ic('print')} Print order</button><button class="btn out block" data-a="tab" data-v="shop">Continue shopping</button></div></div>`;
 };
 
 SC.orders = () => {
   if (!S.user) return authPrompt('Sign in to see your orders, repairs, rentals and permit quotes.');
   const hub = S.tmp.hub || 'orders';
-  const tabs = [['orders', 'Orders'], ['repairs', 'Repairs'], ['rentals', 'Rentals'], ['quotes', 'Permit quotes']];
+  const tabs = [['orders', 'Orders'], ['repairs', 'Repairs'], ['rentals', 'Rentals'], ['quotes', 'Permit quotes'], ['projects', 'Projects']];
   let body = '';
   if (hub === 'orders') body = mine(S.orders).length ? mine(S.orders).map(o => `<button class="lrow" data-a="order" data-v="${o.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${prod(o.items[0].id).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${o.id}</b><span class="badge ${tagFor(o.status)}">${statusLabel(o)}</span></div><span class="small mute">${fdl(o.date)} · ${o.items.reduce((n, i) => n + i.qty, 0)} items · ${o.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b class="price" style="font-size:14px">${fmt(orderTotal(o))}</b></div></button>`).join('') : `<div class="empty">${ic('box')}<h3>No orders yet</h3></div>`;
   if (hub === 'repairs') body = mine(S.repairs).map(r => `<button class="lrow" data-a="repairTrack" data-v="${r.id}"><div class="mini" style="width:68px;height:60px">${r.photos[0] ? `<img src="${r.photos[0]}" alt="">` : ''}</div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.stage === 4 ? 'g' : ''}">${FL.repairStages[r.stage]}</span></div><span class="small mute">${esc(r.item)} · ${fdl(r.date)}</span><span class="small">Job tracking ${SOON}</span></div></button>`).join('') + `<button class="btn blue block" data-a="repairNew">${ic('wrench')} Book a repair</button>`;
   if (hub === 'rentals') body = (mine(S.rentals).length ? mine(S.rentals).map(r => `<button class="lrow" data-a="rentalReq" data-v="${r.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${rent(r.tool).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.status ? 'g' : 'y'}">${FL.rentalStatus[r.status]}</span></div><span class="small mute">${esc(rent(r.tool).name)}</span><span class="small">${fd(r.from)} → ${fd(r.to)}</span></div></button>`).join('') : '') + `<button class="btn dark block" data-a="tab" data-v="rentals">${ic('toolbox')} Rent a tool</button>`;
   if (hub === 'quotes') body = mine(S.quotes).map(q => `<button class="lrow" data-a="quote" data-v="${q.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${perm(q.item).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${q.id}</b><span class="badge ${q.status >= 3 ? 'g' : 'y'}">${FL.quoteStatus[q.status]}</span></div><span class="small mute">${esc(perm(q.item).name)} × ${q.qty}</span><span class="small">Permit status ${SOON}</span></div></button>`).join('') + `<button class="btn red block" data-a="permits">${ic('doc')} Request a quote</button>`;
+  if (hub === 'projects') body = mine(S.projects).map(projRow).join('') + `<button class="btn dark block" data-a="turnkey">${ic('project')} Start a turnkey project</button>`;
   return `<div class="pill-row" style="padding-top:12px">${tabs.map(t => `<button class="pill${hub === t[0] ? ' on' : ''}" data-a="hub" data-v="${t[0]}">${t[1]}</button>`).join('')}</div><div class="pad gap8">${body}</div>`;
 };
 
@@ -399,6 +414,7 @@ SC.order = id => {
   <div class="card p"><div class="row" style="gap:10px">${ic(o.type === 'pickup' ? 'store' : 'truck', 'width:24px;height:24px;color:var(--blue)')}<div><b>${o.type === 'pickup' ? 'Store pickup' : 'Delivery · ' + zone(o.zone).name}</b><div class="small mute">${o.type === 'pickup' ? 'Negril, Westmoreland' : esc(o.addr || 'Address on file')}</div></div></div></div>
   <div class="card list-card">${o.items.map(l => { const p = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${p.img}.jpg" alt=""></div><div class="grow"><b style="font-size:13.5px;color:var(--ink)">${esc(p.name)}</b><div class="small mute">Qty ${l.qty}</div></div><b>${fmt(unit(l) * l.qty)}</b></div>`; }).join('')}<div class="item"><span class="grow mute">${o.type === 'pickup' ? 'Pickup' : 'Delivery'}</span><b>${o.fee ? fmt(o.fee) : 'Free'}</b></div><div class="item"><b class="grow head">Total paid</b><b class="head price">${fmt(orderTotal(o))}</b></div></div>
   <div class="row" style="gap:8px"><button class="btn out grow sm" data-a="toast" data-v="Calling the store…">${ic('phone')} Call store</button><button class="btn out grow sm" data-a="tab" data-v="shop">Shop again</button></div>
+  <button class="btn out block sm" data-a="printOrder" data-v="${o.id}">${ic('print')} Print order</button>
   ${o.status < 4 ? demoBox('See how the next order update and push notification look.', 'advOrder', o.id, 'Advance to next stage') : ''}</div>`;
 };
 
@@ -439,9 +455,13 @@ SC['repair-track'] = id => {
   ${r.stage < 4 ? demoBox('See how the next repair update and push notification look.', 'advRepair', r.id, 'Advance to next stage') : ''}</div>`;
 };
 
-SC.rentals = () => `
-  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Tools for rent</h1><p style="margin:6px 0 4px;opacity:.9;font-size:14px">Rent by the day. Pick your dates and send a request. We confirm by phone or push.</p><div class="small" style="margin-bottom:12px;opacity:.9">Live availability on every tool ${SOON}</div><div class="row"><button class="btn red grow" data-a="rentalPickFirst">${ic('toolbox')} Rent a tool</button><button class="btn grow" style="background:var(--surf);color:var(--ink)" data-a="rentalRequests">My requests</button></div></div>
-  <div class="pad gap8">${FL.rentals.map(rentRow).join('')}</div>`;
+SC.rentals = () => {
+  const vs = verifyState(); const vb = verifyBadge(vs);
+  const heavy = FL.rentals.filter(r => r.machinery), rest = FL.rentals.filter(r => !r.machinery);
+  return `<div style="background:var(--black);color:#fff;padding:18px 14px 20px"><h1 style="color:#fff;font-size:22px">Tools & machinery for rent</h1><p style="margin:6px 0 12px;opacity:.9;font-size:14px">Rent by the day, or buy it outright. Pick your dates and send a request. Heavy machinery can include a certified operator.</p><div class="row"><button class="btn red grow" data-a="rentalPickFirst">Browse tools</button><button class="btn out" style="background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.5)!important" data-a="rentalRequests">My requests</button></div></div>
+  <div class="pad" style="padding-bottom:0"><button class="status-card" data-a="${S.user ? 'verifyOpen' : 'authOpen'}">${ic('idcard', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b>${S.user ? 'Rental ID verification' : 'Sign in to verify your ID'}</b><div class="small mute">${vs === 'verified' ? 'You’re verified and ready to rent.' : vs === 'pending' ? 'We’re reviewing your documents.' : 'Required once before your first rental.'}</div></div>${S.user ? `<span class="badge ${vb[0]}">${vb[1]}</span>` : ic('chev', 'width:18px;height:18px')}</button></div>
+  <div class="pad gap8"><div class="sec-h" style="margin-top:4px"><h2>Heavy machinery</h2><span class="small mute">Operator add-on available</span></div>${heavy.map(rentRow).join('')}<div class="sec-h" style="margin-top:10px"><h2>Tools & equipment</h2></div>${rest.map(rentRow).join('')}</div>`;
+};
 
 function calHTML(toolId) {
   const c = S.tmp.cal; const first = new Date(c.y, c.m, 1); const dim = new Date(c.y, c.m + 1, 0).getDate(); const off = (first.getDay() + 6) % 7;
@@ -458,33 +478,42 @@ function calHTML(toolId) {
 }
 SC.rental = id => {
   const r = rent(id); const c = S.tmp.cal; const days = c.from && c.to ? diffDays(c.from, c.to) : 0;
+  const vs = verifyState(), vb = verifyBadge(vs);
+  const buyLine = r.buy[0] === 'product' ? 'Buy · ' + fmt(prod(r.buy[1]).price) : r.buy[0] === 'permit' ? 'Buy · quote' : 'Buy · quote';
   return `<div class="gal"><img src="img/${r.img}.jpg" alt="${esc(r.name)}"><div class="tags"><span class="tag rent">For rent</span></div></div>
-  <div class="pd"><span class="small mute bold">${esc(r.tag)} · ${esc(r.fuel)}</span><h1>${esc(r.name)}</h1><div class="price" style="font-size:22px;margin-bottom:8px">${fmt(r.rate)} <span style="font-family:var(--body);font-size:15px;color:var(--ink)">/ day</span></div><p style="margin-bottom:16px">${esc(r.desc)}</p>
-    <div class="row between" style="margin-bottom:8px"><h3 style="font-size:16px">Pick your dates</h3><span class="small">Live availability ${SOON}</span></div>${calHTML(id)}
+  <div class="pd"><div class="seg rb" style="margin-bottom:14px"><button data-a="rbBuy" data-v="${r.id}">${buyLine}</button><button class="on">Rent · ${fmt(r.rate)}/day</button></div><span class="small mute bold">${esc(r.tag)} · ${esc(r.fuel)}</span><h1>${esc(r.name)}</h1><div class="price" style="font-size:22px;margin-bottom:8px">${fmt(r.rate)} <span style="font-family:var(--body);font-size:15px;color:var(--ink)">/ day</span></div><p style="margin-bottom:16px">${esc(r.desc)}</p>
+    ${r.machinery ? `<div class="op-card"><span class="rb-ic">${ic('user')}</span><div class="grow"><b>Operator add-on · ${fmt(r.op.rate)}/day</b><div class="small">A certified FL operator comes with the machine. Recommended for first-time hirers. You can also bring your own licensed operator.</div></div></div>` : ''}
+    <button class="status-card" data-a="${S.user ? 'verifyOpen' : 'authOpen'}" style="margin-bottom:14px">${ic('idcard', 'width:24px;height:24px;color:var(--blue)')}<div class="grow"><b>${vs === 'verified' ? 'Your ID is verified' : 'Verify your ID to rent'}</b><div class="small mute">${vs === 'verified' ? 'You’re ready to rent.' : vs === 'pending' ? 'Documents received, review in progress.' : 'One quick check before your first rental.'}</div></div><span class="badge ${vb[0]}">${vb[1]}</span></button>
+    <div class="row between" style="margin-bottom:8px"><h3 style="font-size:16px">Pick your dates</h3><span class="small">Live availability</span></div>${calHTML(id)}
     <div class="card p gap8" style="margin:14px 0">${days ? `<div class="row between"><span>${fd(c.from)} → ${fd(c.to)}</span><b>${days} day${days > 1 ? 's' : ''}</b></div><div class="row between"><span>Rental (${days} × ${fmt(r.rate)})</span><b class="head price">${fmt(days * r.rate)}</b></div>` : '<span class="mute">Tap a start date, then an end date.</span>'}</div>
     <div class="soon-box gap8" style="margin-bottom:16px"><div class="sb-h">Deposit & late fee terms ${SOON}</div>
       <div class="row between small"><span>Refundable deposit</span><b>${fmt(r.deposit)}</b></div><div class="row between small"><span>Late return fee</span><b>${fmt(r.late)} / day</b></div><div class="small mute">We’ll go over deposit and late fees when we confirm your booking. Deposit is collected at pickup.</div></div>
-    <h3 style="font-size:15px;margin-bottom:6px">What you’ll need</h3><ul class="small" style="padding-left:18px;margin-bottom:8px;display:grid;gap:3px"><li>Valid photo ID (driver’s licence, passport or national ID)</li><li>Vehicle suitable to carry the tool, or ask for delivery</li><li>Return clean and on time to avoid extra charges</li></ul></div>
+    <h3 style="font-size:15px;margin-bottom:6px">What you’ll need</h3><ul class="small" style="padding-left:18px;margin-bottom:8px;display:grid;gap:3px"><li>A verified account: photo ID, selfie and proof of address, checked once</li>${r.machinery ? '<li>Our certified operator, or your own licensed operator</li><li>Delivery by low-loader (' + fmt(r.haul) + ' each way)</li>' : ''}${r.machinery ? '' : '<li>Vehicle suitable to carry the tool, or ask for delivery</li>'}<li>Return clean and on time to avoid extra charges</li></ul></div>
   <div class="stickybar"><div style="min-width:86px"><div class="small mute">${days ? days + ' day' + (days > 1 ? 's' : '') : 'From'}</div><b class="head">${fmt(days ? days * r.rate : r.rate)}</b></div><button class="btn red grow" data-a="rentalNext" data-v="${r.id}">${days ? 'Request this tool' : 'Choose dates'}</button></div>`;
 };
 SC['rental-new'] = id => {
-  const r = rent(id); const c = S.tmp.cal; const days = diffDays(c.from, c.to); const d = S.tmp.rt || (S.tmp.rt = { mode: 'pickup', name: me().name || '', phone: me().phone || '', idt: 'Driver’s licence', notes: '', err: {} }); const e = d.err || {};
-  return `<div class="pad"><div class="card p row" style="margin-bottom:14px;gap:12px"><div class="mini" style="width:72px;height:62px"><img src="img/${r.img}.jpg" alt=""></div><div class="grow"><b style="display:block">${esc(r.name)}</b><div class="small mute">${fd(c.from)} → ${fd(c.to)} · ${days} day${days > 1 ? 's' : ''}</div><b class="price" style="font-size:15px">${fmt(days * r.rate)}</b></div><button class="link" data-a="back">Edit</button></div>
-  <div class="field"><label>Pickup or delivery?</label><div class="gap8"><button class="radio${d.mode === 'pickup' ? ' on' : ''}" data-a="rtMode" data-v="pickup"><span class="rd"></span><span class="grow"><b>Pick up in store</b><div class="small mute">Free · bring ID</div></span></button><button class="radio${d.mode === 'delivery' ? ' on' : ''}" data-a="rtMode" data-v="delivery"><span class="rd"></span><span class="grow"><b>Deliver to me</b><div class="small mute">Fee from ${fmt(FL.zones[1].fee)} · confirmed on call ${SOON}</div></span></button></div></div>
-  ${field('Your name', 'tmp.rt.name', { err: e.name })}${field('Mobile number', 'tmp.rt.phone', { im: 'tel', err: e.phone })}${field('Photo ID you’ll bring', 'tmp.rt.idt', { type: 'select', opts: ['Driver’s licence', 'Passport', 'National ID'] })}${field('Notes (optional)', 'tmp.rt.notes', { type: 'textarea', ph: 'Job type, delivery address…' })}
-  <div class="soon-box small"><div class="sb-h">Deposit ${SOON}</div>Deposit of <b>${fmt(r.deposit)}</b> is collected at pickup and returned when you bring the tool back.</div></div>
+  const r = rent(id); const c = S.tmp.cal; const days = diffDays(c.from, c.to); const d = S.tmp.rt || (S.tmp.rt = { mode: r.machinery ? 'delivery' : 'pickup', op: r.machinery ? 'ours' : null, opLic: '', name: me().name || '', phone: me().phone || '', idt: 'Driver’s licence', notes: '', err: {} }); const e = d.err || {};
+  return `<div class="pad"><div class="card p row" style="margin-bottom:14px;gap:12px"><div class="mini" style="width:72px;height:62px"><img src="img/${r.img}.jpg" alt=""></div><div class="grow"><b style="display:block">${esc(r.name)}</b><div class="small mute">${fd(c.from)} → ${fd(c.to)} · ${days} day${days > 1 ? 's' : ''}</div><b class="price" style="font-size:15px">${fmt(rentCost({ tool: r.id, from: c.from, to: c.to, op: d.op, mode: r.machinery ? 'delivery' : d.mode }).total)}</b></div><button class="link" data-a="back">Edit</button></div>
+  ${r.machinery ? `<div class="field"><label>Operator</label><div class="gap8"><button class="radio${d.op === 'ours' ? ' on' : ''}" data-a="rtOp" data-v="ours"><span class="rd"></span><span class="grow"><b>Add a certified FL operator</b><div class="small mute">+ ${fmt(r.op.rate)} per day · recommended</div></span></button><button class="radio${d.op === 'own' ? ' on' : ''}" data-a="rtOp" data-v="own"><span class="rd"></span><span class="grow"><b>I’ll bring my own licensed operator</b><div class="small mute">Upload their licence or certificate</div></span></button></div></div>
+  ${d.op === 'own' ? `<div class="field${e.opLic ? ' err' : ''}"><label>Operator’s licence or certificate</label><label class="upload" for="oplic" style="padding:12px">${ic('upload')}<b>${d.opLic ? esc(d.opLic) : 'Upload licence'}</b><div class="small mute">PDF, JPG or PNG</div></label><input class="sr" type="file" id="oplic" accept="image/*,.pdf" data-change="rtOpLic"><span class="e">Add your operator’s licence</span></div>` : ''}
+  <div class="soon-box small">${ic('truck', 'width:16px;height:16px;vertical-align:-3px')} Machinery is delivered and collected by low-loader: <b>${fmt(r.haul)}</b> (included in the total).</div>` : ''}
+  ${r.machinery ? '' : `<div class="field"><label>Pickup or delivery?</label><div class="gap8"><button class="radio${d.mode === 'pickup' ? ' on' : ''}" data-a="rtMode" data-v="pickup"><span class="rd"></span><span class="grow"><b>Pick up in store</b><div class="small mute">Free · bring ID</div></span></button><button class="radio${d.mode === 'delivery' ? ' on' : ''}" data-a="rtMode" data-v="delivery"><span class="rd"></span><span class="grow"><b>Deliver to me</b><div class="small mute">Fee from ${fmt(FL.zones[1].fee)} · confirmed on call ${SOON}</div></span></button></div></div>`}
+  ${field('Your name', 'tmp.rt.name', { err: e.name })}${field('Mobile number', 'tmp.rt.phone', { im: 'tel', err: e.phone })}${field('Notes (optional)', 'tmp.rt.notes', { type: 'textarea', ph: 'Job type, delivery address…' })}
+  ${(() => { const rc = rentCost({ tool: r.id, from: c.from, to: c.to, op: d.op, mode: r.machinery ? 'delivery' : d.mode }); const vs = verifyState(), vb = verifyBadge(vs); return `<div class="card p gap8"><b class="head" style="font-size:15px">Cost summary</b><div class="row between small"><span>Rental (${rc.days} × ${fmt(r.rate)})</span><b>${fmt(rc.base)}</b></div>${rc.op ? `<div class="row between small"><span>Operator (${rc.days} × ${fmt(r.op.rate)})</span><b>${fmt(rc.op)}</b></div>` : ''}${rc.haul ? `<div class="row between small"><span>Delivery by low-loader</span><b>${fmt(rc.haul)}</b></div>` : ''}<div class="hr" style="margin:2px 0"></div><div class="row between"><b class="head">Total</b><b class="head price">${fmt(rc.total)}</b></div></div>
+  <button class="status-card" data-a="verifyOpen">${ic('idcard', 'width:24px;height:24px;color:var(--blue)')}<div class="grow"><b>ID verification</b><div class="small mute">${vs === 'verified' ? 'Verified. You’re all set.' : vs === 'pending' ? 'In review. You can still send this request.' : 'Needed before we release your rental. We’ll ask you next.'}</div></div><span class="badge ${vb[0]}">${vb[1]}</span></button>`; })()}
+  <div class="soon-box small"><div class="sb-h">Deposit</div>Deposit of <b>${fmt(r.deposit)}</b> is collected at pickup and returned when you bring the tool back.</div></div>
   <div class="stickybar"><button class="btn red block" data-a="rtSubmit">Send rental request</button></div>`;
 };
 SC['rental-done'] = id => {
   const r = S.rentals.find(x => x.id === id);
-  return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Request received</h1><p class="mute" style="margin-bottom:10px">Reference <span class="ref">${r.id}</span></p><p style="margin-bottom:6px"><b>${esc(rent(r.tool).name)}</b></p><p class="mute" style="margin-bottom:16px">${fd(r.from)} → ${fd(r.to)}<br>We’ll confirm availability and send you a push.</p><div class="gap8"><button class="btn dark block" data-a="rentalReq" data-v="${r.id}">View request</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
+  return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Request received</h1><p class="mute" style="margin-bottom:10px">Reference <span class="ref">${r.id}</span></p><p style="margin-bottom:6px"><b>${esc(rent(r.tool).name)}</b></p><p class="mute" style="margin-bottom:16px">${fd(r.from)} → ${fd(r.to)}<br>We’ll confirm availability and send you a push.${verifyState() === 'verified' ? '' : '<br><b>Your ID is still in review.</b> We can’t release the rental until it’s approved.'}</p><div class="gap8"><button class="btn dark block" data-a="rentalReq" data-v="${r.id}">View request</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`;
 };
 SC['rental-requests'] = () => !S.user ? authPrompt('Sign in to see your rental requests.') : `<div class="pad gap8">${mine(S.rentals).length ? mine(S.rentals).map(r => `<button class="lrow" data-a="rentalReq" data-v="${r.id}"><div class="mini" style="width:68px;height:60px"><img src="img/${rent(r.tool).img}.jpg" alt=""></div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${r.id}</b><span class="badge ${r.status ? 'g' : 'y'}">${FL.rentalStatus[r.status]}</span></div><span class="small mute">${esc(rent(r.tool).name)}</span><span class="small">${fd(r.from)} → ${fd(r.to)}</span></div></button>`).join('') : `<div class="empty">${ic('toolbox')}<h3>No rental requests</h3></div>`}<button class="btn dark block" data-a="tab" data-v="rentals">${ic('toolbox')} Rent a tool</button></div>`;
 SC['rental-req'] = id => {
   const q = S.rentals.find(x => x.id === id); const r = rent(q.tool); const days = diffDays(q.from, q.to);
   return `<div class="pad gap12"><div class="card p"><div class="row between"><div><span class="small mute">Request</span><div class="head" style="font-size:19px">${q.id}</div></div><span class="badge ${q.status ? 'g' : 'y'}">${FL.rentalStatus[q.status]}</span></div><div class="row" style="margin-top:10px"><div class="mini"><img src="img/${r.img}.jpg" alt=""></div><div><b>${esc(r.name)}</b><div class="small mute">${fd(q.from)} → ${fd(q.to)} · ${days} day${days > 1 ? 's' : ''} · ${q.mode === 'pickup' ? 'Pickup' : 'Delivery'}</div></div></div></div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Status</b>${timeline(FL.rentalStatus, q.status >= 3 ? 4 : q.status)}</div>
-  <div class="card p gap8"><div class="row between"><span>Rental total</span><b>${fmt(days * r.rate)}</b></div><div class="soon-box gap8"><div class="sb-h">Deposit & late fees ${SOON}</div><div class="row between small"><span>Deposit ${q.status >= 2 ? '(held)' : '(due at pickup)'}</span><b>${fmt(r.deposit)}</b></div><div class="row between small"><span>Late fee if returned after ${fd(q.to)}</span><b>${fmt(r.late)} / day</b></div><button class="btn ghost sm" data-a="payDeposit">Pay deposit online</button></div></div>
+  <div class="card p gap8">${(() => { const rc = rentCost(q); return `<div class="row between"><span>Rental (${rc.days} × ${fmt(r.rate)})</span><b>${fmt(rc.base)}</b></div>${rc.op ? `<div class="row between"><span>Operator add-on</span><b>${fmt(rc.op)}</b></div>` : q.op === 'own' ? '<div class="row between"><span>Operator</span><b>Own operator</b></div>' : ''}${rc.haul ? `<div class="row between"><span>Delivery by low-loader</span><b>${fmt(rc.haul)}</b></div>` : ''}<div class="row between"><b>Rental total</b><b class="head price">${fmt(rc.total)}</b></div>`; })()}<div class="soon-box gap8"><div class="sb-h">Deposit & late fees ${SOON}</div><div class="row between small"><span>Deposit ${q.status >= 2 ? '(held)' : '(due at pickup)'}</span><b>${fmt(r.deposit)}</b></div><div class="row between small"><span>Late fee if returned after ${fd(q.to)}</span><b>${fmt(r.late)} / day</b></div><button class="btn ghost sm" data-a="payDeposit">Pay deposit online</button></div></div>
   ${q.status < 3 ? demoBox('See how the next rental update and push notification look.', 'advRental', q.id, 'Advance to next status') : ''}</div>`;
 };
 
@@ -541,10 +570,29 @@ SC.account = () => {
   const u = S.user; const pf = S.tmp.pf || (S.tmp.pf = { name: u.name, phone: u.phone });
   const row = (icn, t, sub, a, v) => `<button class="status-card" data-a="${a}" data-v="${v || ''}">${ic(icn, 'width:24px;height:24px;color:var(--blue)')}<div class="grow"><b>${t}</b><div class="small mute">${sub}</div></div>${ic('chev', 'width:18px;height:18px')}</button>`;
   return `<div class="pad gap12"><div class="card p row" style="gap:16px"><span class="avatar big">${esc(initials(u))}</span><div class="grow"><b class="head" style="font-size:18px;display:block">${esc(u.name)}</b><div class="small mute">${esc(u.email)}</div><div class="small mute">${esc(u.phone)}</div></div></div>
-  <div class="gap8">${row('box', 'My orders', mine(S.orders).length + ' orders', 'hubOpen', 'orders')}${row('wrench', 'Repair jobs', mine(S.repairs).length + ' jobs', 'hubOpen', 'repairs')}${row('toolbox', 'Rental requests', mine(S.rentals).length + ' requests', 'hubOpen', 'rentals')}${row('doc', 'Permit quotes', mine(S.quotes).length + ' quotes', 'hubOpen', 'quotes')}${row('bell', 'Notifications', unread() + ' unread', 'bell')}</div>
-  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:6px">Appearance</b><button class="row between" style="width:100%;padding:9px 0;text-align:left" data-a="theme" role="switch" aria-checked="${THEME === 'dark'}"><span>Dark mode<br><span class="small mute">Easier on the eyes at night</span></span><span class="sw${THEME === 'dark' ? ' on' : ''}"></span></button></div>
+  <div class="gap8">${row('box', 'My orders', mine(S.orders).length + ' orders', 'hubOpen', 'orders')}${row('wrench', 'Repair jobs', mine(S.repairs).length + ' jobs', 'hubOpen', 'repairs')}${row('toolbox', 'Rental requests', mine(S.rentals).length + ' requests', 'hubOpen', 'rentals')}${row('doc', 'Permit quotes', mine(S.quotes).length + ' quotes', 'hubOpen', 'quotes')}${row('idcard', 'Rental ID verification', verifyBadge(verifyState())[1], 'verifyOpen')}${row('project', 'Turnkey projects', mine(S.projects).length + ' projects', 'hubOpen', 'projects')}${row('bell', 'Notifications', unread() + ' unread', 'bell')}</div>
+  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:6px">Appearance &amp; assistant</b><button class="row between" style="width:100%;padding:9px 0;text-align:left" data-a="theme" role="switch" aria-checked="${THEME === 'dark'}"><span>Dark mode<br><span class="small mute">Easier on the eyes at night</span></span><span class="sw${THEME === 'dark' ? ' on' : ''}"></span></button><button class="row between" style="width:100%;padding:9px 0;text-align:left;border-top:1px solid var(--line)" data-a="voiceToggle" role="switch" aria-checked="${VOICE.on}"><span>Assistant voice<br><span class="small mute">Spoken intro, tips and order summaries</span></span><span class="sw${VOICE.on ? ' on' : ''}"></span></button></div>
   <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Your details</b>${field('Full name', 'tmp.pf.name', {})}${field('Mobile number', 'tmp.pf.phone', { im: 'tel' })}<button class="btn dark block sm" data-a="pfSave">Save changes</button></div>
   <button class="btn out block" data-a="signOut">Sign out</button></div>`;
+};
+const vfUpload = (d, key, label, hint) => { const f = d.files[key], e = d.err && d.err[key]; return `<div class="field${e ? ' err' : ''}"><label>${label}</label><label class="upload${f ? ' done' : ''}" for="vf-${key}" style="padding:12px">${ic(f ? 'check' : 'upload')}<b>${f ? esc(f) : 'Upload'}</b><div class="small mute">${hint}</div></label><input class="sr" type="file" id="vf-${key}" accept="image/*,.pdf" data-change="vfFile" data-v="${key}"><span class="e">This is required</span></div>`; };
+SC.verify = () => {
+  if (!S.user) return authPrompt('Sign in to verify your ID.');
+  const st = verifyState(), v = myVerif();
+  if (st === 'verified' || st === 'pending') {
+    return `<div class="pad gap12"><div class="card p" style="text-align:center;padding:24px 16px"><div class="check" style="margin:0 auto 12px;${st === 'pending' ? 'background:#FFF1C2;color:#7A4B00' : ''}">${ic(st === 'verified' ? 'check' : 'clock')}</div><h2 style="margin-bottom:6px">${st === 'verified' ? 'You’re verified' : 'Verification in review'}</h2><p class="mute small">${st === 'verified' ? 'You can rent any tool. Machinery needs an operator licence if you bring your own operator.' : 'We’re checking your documents. This usually takes under a business day. You can send rental requests while you wait.'}</p></div>
+    <div class="card p gap8"><div class="row between"><b class="head" style="font-size:15px">${v.id}</b><span class="badge ${verifyBadge(st)[0]}">${verifyBadge(st)[1]}</span></div><div class="row between small"><span>${esc(v.idType)}</span><b>${esc(v.idNum)}</b></div><div class="row between small"><span>Submitted</span><b>${fd(v.date)}</b></div>${v.files.map(f => `<div class="row small" style="gap:8px">${ic('check', 'width:16px;height:16px;color:var(--ok)')}<span class="grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f)}</span></div>`).join('')}</div>
+    ${st === 'pending' ? demoBox('See how the approval notification looks.', 'advVerify', v.id, 'Approve verification') : ''}<button class="btn dark block" data-a="tab" data-v="rentals">${ic('toolbox')} Browse rentals</button></div>`;
+  }
+  const d = S.tmp.vf || (S.tmp.vf = { idType: FL.verifyIds[0], idNum: '', files: { front: '', back: '', selfie: '', addr: '', lic: '' }, err: {} }); const e = d.err || {};
+  return `<div class="pad gap12"><div><h1 style="font-size:22px;margin-bottom:6px">Verify your ID to rent</h1><p class="mute small">We check each hirer once, so we can release equipment safely. It takes about two minutes, and you only do it once.</p></div>
+  ${st === 'changes' ? `<div class="demo-note" style="background:#FDE0E1;color:#9B0006">${ic('info', 'width:18px;height:18px;flex:none')}<span>We couldn’t read one of your documents. Please upload clear photos and send them again.</span></div>` : ''}
+  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:12px">1 · Your photo ID</b>${field('ID type', 'tmp.vf.idType', { type: 'select', opts: FL.verifyIds })}${field('ID number', 'tmp.vf.idNum', { err: e.idNum, msg: 'Enter your ID number' })}${vfUpload(d, 'front', 'Front of ID', 'Clear photo, all corners visible')}${d.idType === 'Passport' ? '' : vfUpload(d, 'back', 'Back of ID (optional)', 'Skip for a passport')}</div>
+  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:12px">2 · Selfie holding your ID</b>${vfUpload(d, 'selfie', 'Selfie', 'Face and ID in the same photo')}</div>
+  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:12px">3 · Proof of address</b>${vfUpload(d, 'addr', 'Utility bill or bank statement', 'Dated within the last 3 months')}</div>
+  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:4px">4 · Operator licence (heavy machinery)</b><p class="small mute" style="margin-bottom:10px">Only if you plan to bring your own operator for a backhoe, excavator or skid steer. Skip it if you’ll use our operator.</p>${vfUpload(d, 'lic', 'Operator licence or certificate (optional)', 'PDF, JPG or PNG').replace(' err', '')}</div>
+  <p class="small mute">Your documents are only used to verify your identity for rentals.</p>
+  <button class="btn ghost block" data-a="vfSample">Fill with sample documents</button><button class="btn red block" data-a="vfSubmit">Submit for review</button></div>`;
 };
 SC.delivery = () => `<div class="pad gap12">
   <div class="card p"><div class="row" style="gap:12px">${ic('store', 'width:30px;height:30px;color:var(--blue)')}<div class="grow"><b class="head" style="font-size:16px">Store pickup · Free</b><div class="small mute">Ready in about 2 hours. FL Home & Hardware, Negril, Westmoreland. Open Monday to Saturday, 9 am – 5 pm.</div></div></div></div>
@@ -606,7 +654,9 @@ const A = {
   theme: () => { THEME = THEME === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('fl-theme', THEME); } catch (e) { } applyTheme(); render(false); },
   signOut: () => { S.user = null; S.tmp = {}; S.cart = []; TABS.forEach(t => { S.stacks[t] = [S.stacks[t][0]]; }); S.tab = 'home'; render(true); toast('You’re signed out'); },
   searchTerm: el => { S.tmp.q = el.dataset.v; const q = $('#q'); if (q) q.value = el.dataset.v; const r = $('#results'); if (r) { r.innerHTML = SKRES; setTimeout(() => { if ($('#results') === r) setHTML(r, searchResults(S.tmp.q || '')); }, 260); } $('#screen').scrollTo({ top: 0, behavior: 'smooth' }); },
-  category: el => { S.tmp.sort = 'feat'; S.tmp.stockOnly = false; go('category', el.dataset.v); },
+  category: el => { S.tmp.sort = 'feat'; S.tmp.stockOnly = false; S.tmp.sub = el.dataset.sub || 'all'; go('category', el.dataset.v); },
+  subcat: el => { S.tmp.sub = el.dataset.v; render(false); },
+  bulkQuote: el => A.turnkeyNew({ dataset: { type: 'Bulk supply order', note: el.dataset.v ? 'Bulk pricing for: ' + el.dataset.v : '' } }),
   sort: el => { S.tmp.sort = el.dataset.v; render(false); },
   stockOnly: () => { S.tmp.stockOnly = !S.tmp.stockOnly; render(false); },
   product: el => { S.tmp.qty = 1; S.tmp.opt = null; go('product', el.dataset.v); },
@@ -678,11 +728,27 @@ const A = {
     render(false);
   },
   rentalNext: el => { const c = S.tmp.cal; if (!(c.from && c.to)) { if (c.from && !c.to) c.to = c.from; else { toast('Pick a start and end date'); return; } } S.tmp.rt = null; go('rental-new', el.dataset.v); },
+  rbBuy: el => { const r = rent(el.dataset.v), b = r.buy; if (b[0] === 'product') A.product({ dataset: { v: b[1] } }); else if (b[0] === 'permit') A.permit({ dataset: { v: b[1] } }); else A.turnkeyNew({ dataset: { type: 'Buy equipment or machinery', note: 'I’d like to buy: ' + r.name } }); },
+  rtOp: el => { S.tmp.rt.op = el.dataset.v; render(false); },
+  rtOpLic: el => { const f = el.files && el.files[0]; S.tmp.rt.opLic = f ? f.name : ''; render(false); },
+  verifyOpen: () => { if (!S.user) { A.authOpen({ dataset: {} }); return; } S.tmp.after = null; S.tmp.vf = null; go('verify'); },
+  vfFile: el => { const f = el.files && el.files[0]; if (f) { S.tmp.vf.files[el.dataset.v] = f.name; S.tmp.vf.err = Object.assign({}, S.tmp.vf.err, { [el.dataset.v]: 0 }); render(false); } },
+  vfSample: () => { const d = S.tmp.vf; d.idNum = d.idNum || 'A2907714'; d.files = { front: 'id-front.jpg', back: 'id-back.jpg', selfie: 'selfie.jpg', addr: 'utility-bill.pdf', lic: d.files.lic || '' }; render(false); },
+  vfSubmit: () => {
+    const d = S.tmp.vf, err = {}; if (d.idNum.trim().length < 5) err.idNum = 1; ['front', 'selfie', 'addr'].forEach(k => { if (!d.files[k]) err[k] = 1; }); d.err = err; if (Object.keys(err).length) { render(false); return; }
+    const num = d.idNum.trim(); const rec = { id: 'VF-' + (S.counters.verif++), owner: S.user.email, name: S.user.name, phone: S.user.phone, idType: d.idType, idNum: '•••• ' + num.slice(-4), files: Object.values(d.files).filter(Boolean), status: 'pending', date: TODAY, machinery: !!d.files.lic };
+    S.verifs = S.verifs.filter(x => x.owner !== S.user.email); S.verifs.unshift(rec); S.tmp.vf = null;
+    const nx = S.tmp.after; S.tmp.after = null; toast('ID sent for review');
+    setTimeout(() => push(verifPush(rec)), 1500);
+    if (nx) { back(); setTimeout(() => A[nx]({ dataset: {} }), 60); } else render(true);
+  },
+  advVerify: el => { const v = S.verifs.find(x => x.id === el.dataset.v); v.status = 'verified'; render(false); push(verifPush(v)); },
   rtMode: el => { S.tmp.rt.mode = el.dataset.v; render(false); },
   rtSubmit: () => {
-    const d = S.tmp.rt, c = S.tmp.cal; const err = {}; if (!d.name.trim()) err.name = 1; if (d.phone.replace(/\D/g, '').length < 7) err.phone = 1; d.err = err; if (Object.keys(err).length) { render(false); return; }
+    const d = S.tmp.rt, c = S.tmp.cal; const err = {}; const rr = rent(c.tool); if (rr.machinery && d.op === 'own' && !d.opLic) err.opLic = 1; if (!d.name.trim()) err.name = 1; if (d.phone.replace(/\D/g, '').length < 7) err.phone = 1; d.err = err; if (Object.keys(err).length) { render(false); return; }
     if (requireAuth('rtSubmit')) return;
-    const r = { id: 'RT-' + (S.counters.rental++), tool: c.tool, from: c.from, to: c.to, mode: d.mode, status: 0, name: d.name, phone: d.phone, date: TODAY, owner: S.user.email }; S.rentals.unshift(r); replace('rental-done', r.id);
+    if (verifyGate('rtSubmit')) return;
+    const r = { id: 'RT-' + (S.counters.rental++), tool: c.tool, from: c.from, to: c.to, mode: rr.machinery ? 'delivery' : d.mode, op: d.op, opLic: d.opLic, status: 0, name: d.name, phone: d.phone, date: TODAY, owner: S.user.email }; S.rentals.unshift(r); replace('rental-done', r.id);
     setTimeout(() => push({ title: 'Rental request received', body: `${rent(r.tool).name} · ${fd(r.from)}. We’ll confirm shortly.`, go: ['rental-req', r.id], icon: 'toolbox', kind: 'rental' }), 1800);
   },
   rentalRequests: () => go('rental-requests'),
@@ -718,10 +784,11 @@ function orderPush(o) {
   const m = { 1: ['Payment confirmed', 'Thanks! We’re getting your order ready.'], 2: ['Order packed', `Order ${o.id} is packed and ready.`], 3: t === 'pickup' ? ['Ready for pickup', `Order ${o.id} is ready at the counter. Bring ID.`] : ['Out for delivery', `Order ${o.id} is on its way. Expect your driver today.`], 4: t === 'pickup' ? ['Order collected', 'Thanks for shopping with FL Home & Hardware.'] : ['Delivered', `Order ${o.id} was delivered. Enjoy!`] }[s];
   return { title: m[0], body: m[1], go: ['order', o.id], icon: s === 3 ? 'truck' : 'box', kind: 'order', owner: o.owner };
 }
+function verifPush(v) { const m = { pending: ['ID verification received', 'We’re checking your documents. This usually takes under a business day.'], verified: ['You’re verified', 'Your ID is approved. You can now rent tools and machinery.'], changes: ['Please resend your ID', 'We couldn’t read one of your documents. Tap to upload it again.'] }[v.status]; return { title: m[0], body: m[1], go: ['verify'], icon: 'idcard', kind: 'rental', owner: v.owner }; }
 function repairPush(r) { const m = ['Repair request received', 'Item received in store', 'Quote ready to approve', 'Repair in progress', 'Your repair is ready'][r.stage]; return { title: m, body: `${r.id} · ${r.item}${r.stage === 4 ? '. Collect any time before 5 pm.' : ''}`, go: ['repair-track', r.id], icon: 'wrench', kind: 'repair', owner: r.owner }; }
 function rentalPush(q) { const m = [null, ['Rental confirmed', `${rent(q.tool).name} is booked for ${fd(q.from)}. Bring ID and deposit.`], ['Tool handed over', 'Enjoy! Please return by ' + fd(q.to) + '.'], ['Rental returned', 'Thanks! Your deposit is being released.']][q.status]; return { title: m[0], body: m[1], go: ['rental-req', q.id], icon: 'toolbox', kind: 'rental', owner: q.owner }; }
 function quotePush(q) { const m = [null, ['Your quote is ready', `${q.id} · ${perm(q.item).name}. See price and permit steps.`], ['Permit documents needed', 'Please upload your ID and permit forms.'], ['Permit approved', `${q.id} has been approved.`], ['Shipping with FL Logistic', 'Your item is on its way from the US.']][q.status]; return { title: m[0], body: m[1], go: ['quote', q.id], icon: 'doc', kind: 'quote', owner: q.owner }; }
-FL.orderPush = orderPush; FL.repairPush = repairPush; FL.rentalPush = rentalPush; FL.quotePush = quotePush;
+FL.verifPush = verifPush; FL.orderPush = orderPush; FL.repairPush = repairPush; FL.rentalPush = rentalPush; FL.quotePush = quotePush;
 
 /* ---------- rendering ---------- */
 function renderBar() {
@@ -789,19 +856,106 @@ function render(toTop) {
   renderBar(); renderTabs();
   if (toTop) hideKb();
   if (S.anim) { swipe(S.anim); S.anim = null; }
-  initLoops(); aiFab();
+  initLoops(); aiFab(); buddyTip(e);
 }
+
+/* ---------- turnkey projects ---------- */
+const BOM = {
+  'New home build': [['b-lumber2', 120], ['b-lumber1', 200], ['b-sand', 30], ['b-stone', 30], ['b-zinc', 90], ['b-insul1', 40], ['b-screw1', 40], ['p-paint', 20]],
+  'Extension or renovation': [['b-lumber1', 80], ['b-sand', 12], ['b-stone', 10], ['b-screw2', 10], ['b-insul2', 30], ['p-paint', 12]],
+  'Roof replacement': [['b-zinc', 60], ['b-lumber1', 40], ['b-screw1', 12], ['b-insul1', 14]],
+  'Kitchen or bathroom remodel': [['b-lumber1', 20], ['b-screw2', 6], ['p-paint', 8], ['p-roller', 3], ['b-insul2', 10]],
+  'Fence, gate & yard': [['b-lumber1', 70], ['b-lumber2', 20], ['b-screw1', 10], ['b-stone', 8], ['h-lock', 2]],
+  'Hotel or villa fit-out': [['x-towel', 20], ['x-sheets', 40], ['x-pillow', 20], ['x-safe', 12], ['x-bar', 12], ['x-coffee', 12], ['p-paint', 30]],
+  'Bulk supply order': [['b-lumber1', 100], ['b-screw1', 30], ['b-sand', 20]],
+};
+const TK_ICON = { 'New home build': 'home', 'Extension or renovation': 'toolbox', 'Roof replacement': 'project', 'Kitchen or bathroom remodel': 'wrench', 'Fence, gate & yard': 'shield', 'Hotel or villa fit-out': 'hotel', 'Bulk supply order': 'box', 'Buy equipment or machinery': 'toolbox' };
+function projQuote(p) {
+  const b = (BOM[p.type] || []).filter(x => FL.products.some(y => y.id === x[0])); if (!b.length) return null;
+  const lines = b.map(x => ({ id: x[0], qty: x[1], amt: prod(x[0]).price * x[1] })); const mat = lines.reduce((n, l) => n + l.amt, 0);
+  const lab = Math.round(mat * 0.4 / 1000) * 1000, con = Math.round((mat + lab) * 0.1 / 1000) * 1000;
+  const total = p.quote || (mat + lab + con); return { lines, mat, lab, con, total };
+}
+function projRow(p) { return `<button class="lrow" data-a="project" data-v="${p.id}"><div class="tk-ic sm">${ic(TK_ICON[p.type] || 'project')}</div><div class="grow" style="display:grid;gap:3px"><div class="row between"><b>${p.id}</b><span class="badge ${p.stage >= 5 ? 'g' : p.stage ? '' : 'y'}">${FL.projectStages[p.stage]}</span></div><span class="small mute">${esc(p.type)} · ${esc(p.place)}</span></div></button>`; }
+function projectPush(p) { const m = [['Project request received', 'We’ll call you to arrange a site visit.'], ['Site visit booked', 'Our team will visit and measure up.'], ['Your quote is ready', 'Materials list and price are ready to review.'], ['Materials on the way', 'We’re sourcing and delivering your supplies.'], ['Build under way', 'Work has started on site.'], ['Project handed over', 'Your project is complete. Thank you!']][p.stage]; return { title: m[0], body: `${p.id} · ${p.type}. ${m[1]}`, go: ['project', p.id], icon: 'project', kind: 'order', owner: p.owner }; }
+FL.projectPush = projectPush;
+SC.turnkey = () => `
+  <div class="tk-hero"><span class="tk-eye">TURNKEY</span><h1>We source it. We build it.</h1><p>From the first bag of cement to the final coat of paint. One team, one plan, one price.</p><button class="btn block" style="background:#fff;color:var(--red)" data-a="turnkeyNew">Start a project</button></div>
+  <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Tell us your plan', 'Project type, place, budget and any drawings.'], ['Site visit & quote', 'We measure up and send a full materials list and price.'], ['We source & deliver', 'Everything from our shelves or our suppliers, delivered to site.'], ['We build & hand over', 'Our crews finish the job and walk you through it.']].map((x, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 3 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${x[0]}</b><div class="small mute">${x[1]}</div></div></div>`).join('')}</div></div>
+  <div class="sec"><div class="sec-h"><h2>What we take on</h2></div><div class="cats sm">${FL.projectTypes.map((t, i) => `<button class="cat" data-a="turnkeyNew" data-type="${esc(t)}">${catIcon(TK_ICON[t] || 'project', i)}${esc(t)}</button>`).join('')}</div></div>
+  <div class="sec"><div class="sec-h"><h2>My projects</h2></div><div class="gap8">${!S.user ? `<button class="status-card" data-a="authOpen">${ic('user', 'width:24px;height:24px;color:var(--blue)')}<b class="grow">Sign in to see your projects</b>${ic('chev', 'width:18px;height:18px')}</button>` : mine(S.projects).length ? mine(S.projects).map(projRow).join('') : '<p class="mute small">No projects yet. Start one above.</p>'}</div></div><div style="height:16px"></div>`;
+SC['turnkey-new'] = () => {
+  const d = S.tmp.tk || (S.tmp.tk = { type: FL.projectTypes[0], place: '', budget: FL.budgets[0], timeline: FL.timelines[0], note: '', plans: [], name: S.user ? S.user.name : '', phone: S.user ? S.user.phone : '', err: {} }); const e = d.err || {};
+  return `<div class="pad gap12">
+  <p class="mute small">Tell us about your project. We’ll call to arrange a free site visit.</p>
+  ${field('Project type', 'tmp.tk.type', { type: 'select', opts: FL.projectTypes })}
+  ${field('Where is the site?', 'tmp.tk.place', { ph: 'Town or area, e.g. Negril', err: e.place, msg: 'Tell us where the site is' })}
+  <div class="two">${field('Budget', 'tmp.tk.budget', { type: 'select', opts: FL.budgets })}${field('When?', 'tmp.tk.timeline', { type: 'select', opts: FL.timelines })}</div>
+  ${field('Anything we should know?', 'tmp.tk.note', { type: 'textarea', ph: 'Size, materials, drawings, special requests…' })}
+  <div class="field"><label>Plans or photos <span class="small mute">(optional)</span></label><label class="upload${d.plans.length ? ' done' : ''}" for="tk-plan" style="padding:12px">${ic(d.plans.length ? 'check' : 'upload')}<b>${d.plans.length ? esc(d.plans.join(', ')) : 'Upload'}</b><div class="small mute">Drawings, sketches or site photos</div></label><input class="sr" type="file" id="tk-plan" accept="image/*,.pdf" data-change="tkPlan"></div>
+  <div class="two">${field('Your name', 'tmp.tk.name', { err: e.name, ac: 'name' })}${field('Phone', 'tmp.tk.phone', { type: 'tel', im: 'tel', err: e.phone, msg: 'Enter a phone number', ac: 'tel' })}</div>
+  <button class="btn red block" data-a="tkSubmit">Send project request</button></div>`;
+};
+SC['turnkey-done'] = id => { const p = S.projects.find(x => x.id === id); return `<div class="pad" style="text-align:center;padding-top:30px"><div class="check">${ic('check')}</div><h1 style="font-size:22px;margin-bottom:6px">Project request sent</h1><p class="mute" style="margin-bottom:10px">Reference <span class="ref">${p.id}</span></p><p style="margin-bottom:16px"><b>${esc(p.type)}</b><br><span class="mute">${esc(p.place)}</span></p><p class="mute" style="margin-bottom:18px">Our team will call you within one business day to book a site visit. You’ll get a push at each stage.</p><div class="gap8"><button class="btn red block" data-a="project" data-v="${p.id}">View project</button><button class="btn out block" data-a="tab" data-v="home">Back to home</button></div></div>`; };
+SC.project = id => {
+  const p = S.projects.find(x => x.id === id); const q = p.stage >= 2 ? projQuote(p) : null;
+  return `<div class="pad gap12">
+  <div class="card p"><div class="row between"><div><span class="small mute">Project</span><div class="head" style="font-size:19px">${p.id}</div></div><span class="badge ${p.stage >= 5 ? 'g' : ''}">${FL.projectStages[p.stage]}</span></div><div class="row" style="margin-top:10px"><div class="tk-ic sm">${ic(TK_ICON[p.type] || 'project')}</div><div><b>${esc(p.type)}</b><div class="small mute">${esc(p.place)} · ${esc(p.timeline)}</div></div></div></div>
+  <div class="card p"><b class="head" style="font-size:15px;display:block;margin-bottom:14px">Progress</b>${timeline(FL.projectStages, p.stage >= 5 ? 6 : p.stage)}</div>
+  <div class="card p gap8"><b class="head" style="font-size:15px">Details</b><div class="row between small"><span class="mute">Budget</span><b>${esc(p.budget)}</b></div><div class="row between small"><span class="mute">Contact</span><b>${esc(p.name)} · ${esc(p.phone)}</b></div>${p.note ? `<div class="small">“${esc(p.note)}”</div>` : ''}${p.plans.length ? `<div class="small mute">Attached: ${esc(p.plans.join(', '))}</div>` : ''}</div>
+  ${q ? `<div class="card list-card"><div class="item"><b class="head grow" style="font-size:15px">Your quote</b><span class="badge g">Ready</span></div>${q.lines.map(l => { const pr = prod(l.id); return `<div class="item"><div class="mini"><img src="img/${pr.img}.jpg" alt=""></div><div class="grow"><b style="font-size:13px;color:var(--ink)">${esc(pr.name)}</b><div class="small mute">Qty ${l.qty}</div></div><b>${fmt(l.amt)}</b></div>`; }).join('')}<div class="item"><span class="grow mute">Materials</span><b>${fmt(q.mat)}</b></div><div class="item"><span class="grow mute">Labour & crew</span><b>${fmt(q.lab)}</b></div><div class="item"><span class="grow mute">Contingency (10%)</span><b>${fmt(q.con)}</b></div><div class="item"><b class="grow head">Project total</b><b class="head price">${fmt(q.total)}</b></div></div>
+  <div class="row" style="gap:8px"><button class="btn out grow sm" data-a="printProject" data-v="${p.id}">${ic('print')} Print quote</button><button class="btn blue grow sm" data-a="toast" data-v="Quote accepted. We’ll confirm your start date.">Accept quote</button></div>` : `<div class="demo-note">${ic('doc', 'width:18px;height:18px;flex:none')}<span>${p.type === 'Buy equipment or machinery' ? 'We’ll price this on request and call you with options.' : 'Your itemised quote appears here after the site visit.'}</span></div>`}
+  <button class="btn out block sm" data-a="toast" data-v="Calling the store…">${ic('phone')} Call the project team</button>
+  ${p.stage < 5 ? demoBox('See how the next project update and push notification look.', 'advProject', p.id, 'Advance to next stage') : ''}</div>`;
+};
+Object.assign(A, {
+  turnkey: () => go('turnkey'),
+  turnkeyNew: el => { const d = el.dataset || {}; S.tmp.tk = null; SC['turnkey-new'](); if (d.type) S.tmp.tk.type = d.type; if (d.note) S.tmp.tk.note = d.note; if (cur().s === 'turnkey-new') { render(true); return; } go('turnkey-new'); },
+  tkPlan: el => { const f = el.files && el.files[0]; if (f) { S.tmp.tk.plans = [f.name]; render(false); } },
+  tkSubmit: () => {
+    const d = S.tmp.tk, err = {}; if (!d.place.trim()) err.place = 1; if (!d.name.trim()) err.name = 1; if (d.phone.replace(/\D/g, '').length < 7) err.phone = 1; d.err = err; if (Object.keys(err).length) { render(false); return; }
+    if (requireAuth('tkSubmit')) return;
+    const p = { id: 'PJ-' + (S.counters.project++), owner: S.user.email, type: d.type, place: d.place.trim(), budget: d.budget, timeline: d.timeline, note: d.note.trim(), plans: d.plans, name: d.name.trim(), phone: d.phone, stage: 0, date: TODAY };
+    S.projects.unshift(p); S.tmp.tk = null; replace('turnkey-done', p.id); setTimeout(() => push(projectPush(p)), 1500);
+  },
+  project: el => open('orders', ['orders', { s: 'project', p: el.dataset.v }]),
+  advProject: el => { const p = S.projects.find(x => x.id === el.dataset.v); if (p.stage >= 5) return; p.stage++; render(false); push(projectPush(p)); },
+});
+
+/* ---------- printing ---------- */
+function printOpen(d) {
+  const el = $('#printdoc'); const n = (v) => esc(v == null ? '' : v);
+  el.innerHTML = `<div class="pd-bar"><b>Print preview</b><span class="grow"></span><button class="btn out sm" data-a="printClose">Close</button><button class="btn red sm" data-a="printGo">${ic('print')} Print</button></div>
+  <div class="pd-scroll"><div class="pd-paper"><div class="pd-head"><img src="img/logo-full.jpg" alt="FL Home &amp; Hardware" onerror="this.style.display='none'"><div><b>FL Home &amp; Hardware</b><br>Negril, Westmoreland, Jamaica<br>Mon–Sat, 9 am – 5 pm · ${STORE_PHONE}</div></div>
+  <h2>${n(d.title)}</h2><div class="pd-meta">${d.meta.map(m => `<div><span>${n(m[0])}</span><b>${n(m[1])}</b></div>`).join('')}</div>
+  <table class="pd-t"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${d.rows.map(r => `<tr><td>${n(r[0])}${r[1] ? `<small>${n(r[1])}</small>` : ''}</td><td class="r">${n(r[2])}</td><td class="r">${n(r[3])}</td><td class="r">${n(r[4])}</td></tr>`).join('')}</tbody></table>
+  <div class="pd-tot">${d.totals.map(t => `<div class="${t[2] ? 'b' : ''}"><span>${n(t[0])}</span><span>${n(t[1])}</span></div>`).join('')}</div>
+  ${d.note ? `<p class="pd-note">${n(d.note)}</p>` : ''}<p class="pd-foot">Prices include GCT. Thank you for shopping with FL Home &amp; Hardware.</p></div></div>`;
+  el.classList.add('show'); document.body.classList.add('printing');
+}
+function printClose() { $('#printdoc').classList.remove('show'); document.body.classList.remove('printing'); }
+const cartRows = items => items.map(l => { const p = prod(l.id); return [p.name, l.opt || '', l.qty, fmt(unit(l)), fmt(unit(l) * l.qty)]; });
+const todayLabel = () => fdl(TODAY);
+Object.assign(A, {
+  printCart: () => { const f = S.tmp.cf || { type: 'delivery', zone: 'neg' }; const sub = subtotal(S.cart), fee = calcFee(f.type, f.zone, S.cart); printOpen({ title: 'Cart summary', meta: [['Date', todayLabel()], ['Customer', S.user ? S.user.name : 'Guest'], [f.type === 'pickup' ? 'Pickup' : 'Delivery', f.type === 'pickup' ? 'Negril store' : zone(f.zone).name]], rows: cartRows(S.cart), totals: [['Subtotal', fmt(sub)], [f.type === 'pickup' ? 'Pickup' : 'Delivery', fee ? fmt(fee) : 'Free'], ['Total', fmt(sub + fee), 1]], note: 'This is a cart summary, not a receipt. Stock and prices may change before you check out.' }); },
+  printCheckout: () => { const c = co(); const sub = subtotal(S.cart), fee = calcFee(c.type, c.zone, S.cart); printOpen({ title: 'Order summary', meta: [['Date', todayLabel()], ['Customer', (c.name || (S.user && S.user.name) || 'Guest')], [c.type === 'pickup' ? 'Pickup' : 'Delivery', c.type === 'pickup' ? 'Negril store' : zone(c.zone).name + (c.addr ? ' · ' + c.addr : '')], ['Payment', 'Card, due at checkout']], rows: cartRows(S.cart), totals: [['Subtotal', fmt(sub)], [c.type === 'pickup' ? 'Pickup' : 'Delivery', fee ? fmt(fee) : 'Free'], ['Total due', fmt(sub + fee), 1]] }); },
+  printOrder: el => { const o = S.orders.find(x => x.id === el.dataset.v); const sub = subtotal(o.items); printOpen({ title: 'Order ' + o.id, meta: [['Date', fdl(o.date)], ['Customer', o.name], [o.type === 'pickup' ? 'Pickup' : 'Delivery', o.type === 'pickup' ? 'Negril store' : zone(o.zone).name + (o.addr ? ' · ' + o.addr : '')], ['Status', statusLabel(o)], ['Payment', o.paid ? 'Paid' : 'Paid by card']], rows: cartRows(o.items), totals: [['Subtotal', fmt(sub)], [o.type === 'pickup' ? 'Pickup' : 'Delivery', o.fee ? fmt(o.fee) : 'Free'], ['Total paid', fmt(sub + o.fee), 1]] }); },
+  printProject: el => { const p = S.projects.find(x => x.id === el.dataset.v), q = projQuote(p); printOpen({ title: 'Project quote ' + p.id, meta: [['Date', todayLabel()], ['Customer', p.name], ['Project', p.type], ['Site', p.place]], rows: q.lines.map(l => { const pr = prod(l.id); return [pr.name, '', l.qty, fmt(pr.price), fmt(l.amt)]; }), totals: [['Materials', fmt(q.mat)], ['Labour & crew', fmt(q.lab)], ['Contingency (10%)', fmt(q.con)], ['Project total', fmt(q.total), 1]], note: 'Indicative quote. Final price is confirmed after the site visit.' }); },
+  printGo: () => { try { window.print(); } catch (e) { } },
+  printClose: () => printClose(),
+});
 
 /* ---------- guide + modes ---------- */
 const JUMPS = [
   ['Customer app', [
     ['Home', 'home'], ['Sign in / sign up', 'auth'], ['My account', 'account'], ['Categories', 'category'], ['Search', 'search'], ['Product page', 'product'], ['Cart', 'cart'], ['Checkout', 'checkout'], ['Delivery & pickup', 'delivery'], ['Order status', 'order'], ['Notifications', 'notifs']]],
   ['Repairs', [['Repair request + photos', 'repair-new'], ['Job tracking', 'repair-track', 1]]],
+  ['Turnkey & ID', [['Turnkey landing', 'turnkey'], ['Start a project', 'turnkey-new'], ['Project quote', 'project', 1], ['Verify my ID', 'verify']]],
   ['Tool rentals', [['Tool list', 'rentals'], ['Dates & availability', 'rental', 1], ['Deposit & late fees', 'rental', 1], ['My requests', 'rental-requests']]],
   ['Permit items', [['Items & info', 'permits'], ['Quote request', 'quote-new'], ['Permit upload & approval', 'quote', 1]]],
 ];
 function jump(k) {
-  if (['order', 'repair-track', 'quote', 'rental-requests', 'checkout', 'notifs', 'account'].includes(k) && !S.user) S.user = { name: DEMO.name, email: DEMO.email, phone: DEMO.phone };
+  if (['order', 'repair-track', 'quote', 'rental-requests', 'checkout', 'notifs', 'account', 'project', 'verify', 'turnkey-new'].includes(k) && !S.user) S.user = { name: DEMO.name, email: DEMO.email, phone: DEMO.phone };
   S.mode = 'customer'; setMode('customer', true); closeLayer();
   const ensureCart = () => { if (!S.cart.length) S.cart.push({ id: 'p-drill', qty: 1, opt: null }, { id: 'a-fridge', qty: 1, opt: null }); };
   const calFor = id => { const d = new Date(); const from = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 5)); const to = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)); S.tmp.cal = { tool: id, y: d.getFullYear(), m: d.getMonth(), from, to }; };
@@ -821,6 +975,10 @@ function jump(k) {
     case 'repair-track': open('repairs', ['repairs', { s: 'repair-track', p: 'RP-2207' }]); break;
     case 'rentals': open('rentals', ['rentals']); break;
     case 'rental': calFor('r-pw'); open('rentals', ['rentals', { s: 'rental', p: 'r-pw' }]); setTimeout(() => { const s = $('#screen'); const el = [...s.querySelectorAll('.soon-box')][0]; el && el.scrollIntoView({ block: 'center' }); }, 30); break;
+    case 'turnkey': open('home', ['home', 'turnkey']); break;
+    case 'turnkey-new': S.tmp.tk = null; open('home', ['home', 'turnkey', 'turnkey-new']); break;
+    case 'project': { const p = S.projects.find(x => x.owner === DEMO.email) || S.projects[0]; p.stage = Math.max(p.stage, 2); open('orders', ['orders', { s: 'project', p: p.id }]); break; }
+    case 'verify': S.tmp.vf = null; S.tmp.after = null; open('rentals', ['rentals', 'verify']); break;
     case 'rental-requests': open('rentals', ['rentals', 'rental-requests']); break;
     case 'permits': open('shop', ['shop', 'permits']); break;
     case 'quote-new': S.tmp.qt = null; open('shop', ['shop', 'permits', { s: 'permit', p: 'x-ac' }, { s: 'quote-new', p: 'x-ac' }]); break;
@@ -835,7 +993,7 @@ function buildGuide() {
   <p class="sub">Tap through every screen of the app.</p>
   <div class="seg"><button class="${S.mode === 'customer' ? 'on' : ''}" data-a="mode" data-v="customer">Customer app</button><button class="${S.mode === 'staff' ? 'on' : ''}" data-a="mode" data-v="staff">Store admin</button></div>
   ${JUMPS.map(sec => `<div class="g-sec">${sec[0]}</div><div class="g-list">${sec[1].map(j => `<button class="g-chip" data-a="jump" data-v="${j[1]}">${j[0]}</button>`).join('')}</div>`).join('')}
-  <div class="g-sec">Store admin</div><div class="g-list">${[['Products', 'products'], ['Orders', 'orders'], ['Repair requests', 'repairs'], ['Rental requests', 'rentals'], ['Permit approvals', 'permits', 1], ['Stock & POS sync', 'sync', 1]].map(j => `<button class="g-chip" data-a="staffGo" data-v="${j[1]}">${j[0]}</button>`).join('')}</div>
+  <div class="g-sec">Store admin</div><div class="g-list">${[['Products', 'products'], ['Orders', 'orders'], ['Repair requests', 'repairs'], ['Rental requests', 'rentals'], ['ID verifications', 'verifs'], ['Turnkey projects', 'projects'], ['Permit approvals', 'permits', 1], ['Stock & POS sync', 'sync', 1]].map(j => `<button class="g-chip" data-a="staffGo" data-v="${j[1]}">${j[0]}</button>`).join('')}</div>
   <div class="g-sec">Push notification preview</div><div class="g-push">${[['order', 'truck'], ['repair', 'wrench'], ['rental', 'toolbox'], ['quote', 'doc'], ['permit', 'shield']].map(k => `<button data-a="guidePush" data-v="${k[0]}">${ic(k[1], 'width:18px;height:18px;color:var(--blue)')}${PUSHES[k[0]].title}</button>`).join('')}</div>
   <div class="g-list" style="margin-top:12px"><button class="g-chip" data-a="resetDemo">Reset demo data</button></div>`;
 }
@@ -917,8 +1075,14 @@ Object.assign(P, {
   refresh: '<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/>',
 });
 const robot = c => `<svg class="robot${c ? ' ' + c : ''}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="21" y="52" width="22" height="9" rx="4.5" fill="#016BC0"/><rect x="8" y="33" width="7" height="13" rx="3.5" fill="#016BC0"/><rect x="49" y="33" width="7" height="13" rx="3.5" fill="#016BC0"/><rect x="13" y="22" width="38" height="32" rx="12" fill="#fff" stroke="#C3C7CD" stroke-width="1.5"/><path d="M19 49c6 2.5 20 2.5 26 0" stroke="#E6E8EB" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="18" y="29" width="28" height="19" rx="9.5" fill="#141412"/><g class="rb-eyes"><ellipse cx="26" cy="37.5" rx="3.2" ry="4.2" fill="#6FD0FF"/><ellipse cx="38" cy="37.5" rx="3.2" ry="4.2" fill="#6FD0FF"/></g><path class="rb-mouth" d="M28.5 43.6q3.5 3 7 0" stroke="#6FD0FF" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M16 24c0-9.5 7-15.5 16-15.5S48 14.500 48 24z" fill="#F80208"/><rect x="29.500" y="8.500" width="5" height="13" rx="2.500" fill="#fff" opacity=".92"/><rect x="11.500" y="21.500" width="41" height="5.500" rx="2.750" fill="#D10007"/><path d="M21 15c2-2.500 5-4 8-4.300" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
+Object.assign(P, {
+  hotel: '<path d="M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16"/><path d="M16 9h2a2 2 0 012 2v10"/><path d="M3 21h18"/><path d="M8 7h4M8 11h4M8 15h4"/>',
+  project: '<path d="M3 20h18"/><path d="M5 20v-5a7 7 0 0114 0v5"/><path d="M12 8v7"/><path d="M9 20v-4M15 20v-4"/>',
+  print: '<path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="9" rx="2"/><path d="M7 14h10v7H7z"/>',
+  idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-2.2 5.4-2.2 6 0"/><path d="M14 10h4M14 14h3"/>',
+});
 const AI = { open: false, msgs: [], busy: false, speak: false, voice: false, rec: null, sim: null };
-const AI_CHIPS = ['Find a product', 'Rent a tool', 'Book a repair', 'Restricted items', 'Opening hours', 'Delivery fees', 'Track my order'];
+const AI_CHIPS = ['Find a product', 'Rent a tool', 'Book a repair', 'Restricted items', 'Opening hours', 'Delivery fees', 'Track my order', 'Turnkey projects', 'Verify my ID', 'Read my order'];
 const AI_SAMPLES = ['Do you have a pressure washer to rent?', 'What time do you open?', 'How much is delivery to Montego Bay?', 'I need a drill for a small job'];
 const STORE_PHONE = '(876) 555-0100';
 
@@ -940,7 +1104,7 @@ function aiBuild() {
   <form class="ai-bar" id="aibar" autocomplete="off"><input id="aiq" data-input="ai" placeholder="Ask me anything…" enterkeyhint="send" aria-label="Message FL Assistant"><button type="button" class="ai-mic" data-a="aiMic" aria-label="Speak">${ic('mic')}</button><button type="submit" class="ai-send" aria-label="Send">${ic('send')}</button></form>
   <div class="ai-voice" id="aivoice" hidden><div class="ai-orb"><i></i><i></i><i></i><span>${robot('listen')}</span></div><b id="aivs">Listening…</b><p id="aivt" class="ai-vt">Go ahead, I’m listening.</p>
     <div class="ai-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ai-vb"><button class="btn out" data-a="aiVoiceCancel">Cancel</button><button class="btn red" data-a="aiVoiceSend">Send</button></div></div>`;
-  $('#aifab').innerHTML = robot('float') + '<span>Ask</span>';
+  buddyBuild();
   $('#aibar').addEventListener('submit', e => { e.preventDefault(); A.aiSend(); });
 }
 function aiMsgHTML(m) {
@@ -951,7 +1115,7 @@ function aiPaint() {
   const b = $('#aibody'); if (!b) return;
   b.innerHTML = (AI.msgs.length <= 1 ? `<div class="ai-hero">${robot('big float')}<b>FL Assistant</b><small>Your Home &amp; Hardware helper</small></div>` : '') + AI.msgs.map(aiMsgHTML).join('') + (AI.busy ? `<div class="m a"><span class="ai-av sm">${robot('think')}</span><div class="bub typing"><i></i><i></i><i></i></div></div>` : '');
   b.scrollTop = b.scrollHeight;
-  $('#aispk').innerHTML = ic(AI.speak ? 'speaker' : 'mute'); $('#aispk').setAttribute('aria-pressed', AI.speak);
+  $('#aispk').innerHTML = ic(VOICE.on ? 'speaker' : 'mute'); $('#aispk').setAttribute('aria-pressed', VOICE.on);
 }
 function aiGreeting() {
   const n = S.user ? ` ${first()}` : '';
@@ -962,11 +1126,11 @@ function aiChips() {
 }
 function aiOpen() {
   if (!AI.msgs.length) aiGreeting();
-  AI.open = true; const el = $('#ai'); el.hidden = false; void el.offsetWidth; el.classList.add('show'); $('#aifab').hidden = true;
+  AI.open = true; const el = $('#ai'); el.hidden = false; void el.offsetWidth; el.classList.add('show'); buddyHush(); aiFab();
   aiPaint(); aiChips();
 }
-function aiClose() { AI.open = false; aiStopVoice(true); const el = $('#ai'); el.classList.remove('show'); hideKb(); setTimeout(() => { if (!AI.open) el.hidden = true; }, 300); aiFab(); if (window.speechSynthesis) speechSynthesis.cancel(); }
-function aiFab() { const f = $('#aifab'); if (!f) return; f.hidden = AI.open || S.mode !== 'customer' || !!$('#screen .stickybar') || (cur().s === 'auth'); }
+function aiClose() { AI.open = false; aiStopVoice(true); const el = $('#ai'); el.classList.remove('show'); hideKb(); setTimeout(() => { if (!AI.open) el.hidden = true; }, 300); aiFab(); hush(); }
+function aiFab() { const f = $('#buddy'); if (!f) return; f.hidden = AI.open || S.mode !== 'customer' || (cur().s === 'auth'); f.classList.toggle('lift', !!$('#screen .stickybar')); }
 
 const STOP = /\b(do you (have|sell|stock)|have you got|i (need|want|am looking for|'m looking for|would like)|looking for|show me|find me|find|search for|can i (get|buy|see)|how much (is|are|for)|price of|prices for|a|an|the|some|any|please|for|to|of|me|got)\b/g;
 const ZONEHINT = [[/montego|mobay|st\.? james|savanna|sav-la|st\.? elizabeth|black river/, 'stj'], [/westmoreland|hanover|lucea|sav/, 'wes'], [/negril|green island|whitehall|orange bay/, 'neg'], [/kingston|st\.? andrew|spanish town|portmore|mandeville|ocho rios|clarendon|st\.? ann|other/, 'far']];
@@ -986,12 +1150,20 @@ function aiThink(q) {
     if (hit) { const z = zone(hit[1]); return R(`Delivery to ${z.name} is ${fmt(z.fee)} and usually arrives ${z.eta.toLowerCase()}. Large items like fridges add ${fmt(FL.largeSurcharge)} each. Pickup in Negril is free.`, { acts: [['See all delivery areas', 'delivery']] }); }
     return R(`Pickup in Negril is free and ready in about 2 hours. Delivery starts at ${fmt(lines[0].fee)} within Negril: ${lines.map(z => `${z.name} ${fmt(z.fee)}`).join(' · ')}. Large items add ${fmt(FL.largeSurcharge)} each.`, { acts: [['Delivery details', 'delivery']] });
   }
-  if (/\b(order|track|parcel|package|status)\b|where.?s my/.test(t)) {
+  if ((/\b(order|track|parcel|package|status)\b|where.?s my/.test(t)) && !/\b(read|summar\w*|print\w*)\b/.test(t)) {
     if (!S.user) return R('I can look that up once you’re signed in.', { acts: [['Sign in', 'authOpen', 'in', 'ai-act primary']] });
     const o = mine(S.orders)[0]; if (!o) return R('You don’t have any orders yet. Want to browse the shop?', { acts: [['Open shop', 'tab', 'shop']] });
     return R(`Your latest order ${o.id} is “${statusLabel(o)}”. ${o.type === 'pickup' ? 'We’ll message you when it’s ready.' : 'We’ll send a notification as it moves along.'}`, { acts: [['View order', 'order', o.id, 'ai-act primary'], ['All orders', 'tab', 'orders']] });
   }
   if (/\b(permit|import|restricted|licen[cs]e|customs|prohibit)/.test(t) || /\b(solar|generator|air.?con|a\/?c|ac unit)\b/.test(t) && /permit|import|quote/.test(t)) return R('Some items, like air conditioners, generators and solar batteries, need an import permit. We handle all the permit paperwork for you. Just request a quote and we’ll reply with your price and the permit steps.', { cards: aiCards(FL.permits.slice(0, 3).map(x => ({ a: 'permit', id: x.id, img: x.img, name: x.name, sub: 'Quote only' }))), acts: [['Restricted items', 'permits', '', 'ai-act primary']] });
+  if (/\b(turnkey|turn.?key|build(ing)? (a|my|me)|construct|renovat|extension|new house|complete project|whole project)\b/.test(t)) return R('That’s our Turnkey service. We source every material and build the project for you, from a roof replacement to a hotel fit-out. Tell us about your plan and we’ll book a free site visit.', { acts: [['Start a project', 'turnkeyNew', '', 'ai-act primary'], ['How it works', 'turnkey']] });
+  if (/\b(verif|my id\b|identification|photo id|id check|proof of address|approved)\b/.test(t)) { const v = verifyState(); return R(v === 'verified' ? 'Your ID is verified, so you can rent anything in the store.' : v === 'pending' ? 'Your ID is with our team. It usually takes under a business day, and I’ll let you know when it’s approved.' : 'We check each hirer once before they rent. You’ll need a photo ID, a selfie and proof of address. It takes about two minutes.', { acts: [[v === 'verified' ? 'View status' : 'Verify my ID', 'verifyOpen', '', 'ai-act primary']] }); }
+  if (/\b(operator|driver|backhoe|excavator|skid ?steer|digger|heavy (machine|equip)|machinery|bobcat)\b/.test(t)) return R('Heavy machinery comes with an optional certified FL operator, which we recommend, or you can bring your own licensed operator. Machines are delivered and collected by low-loader. A one-time ID check is needed before you rent.', { acts: [['See machinery', 'tab', 'rentals', 'ai-act primary'], ['Verify my ID', 'verifyOpen']] });
+  if (/\b(rent or buy|buy or rent|rent.*(or|and).*buy|can i buy|buy (it|one|instead))\b/.test(t)) return R('Every tool in the store can be rented by the day or bought outright. On any tool, use the Buy and Rent switch at the top of the page.', { acts: [['Browse tools', 'category', 'tools', 'ai-act primary']] });
+  if (/\b(hotel|hotelier|villa|guest ?house|resort|towels?|linens?|housekeeping|minibar|bulk)\b/.test(t) && !/rent/.test(t)) return R('For hotels, villas and guest houses we stock linens, guest amenities, housekeeping gear, in-room items, food and beverage equipment and outdoor furniture. Ask for a bulk or contract quote and we’ll price it for you.', { acts: [['Hotelier supplies', 'category', 'hotelier', 'ai-act primary'], ['Bulk quote', 'bulkQuote']] });
+  if (/\b(lumber|timber|plywood|screws?|nails?|gravel|sand|aggregate|insulation|roofing|zinc|shingle)\b/.test(t) && !/rent/.test(t)) return R('Building supplies covers lumber, screws and fasteners, aggregates, insulation, roofing and paint. Have a bigger job? Our Turnkey team can source it all.', { acts: [['Building supplies', 'category', 'building', 'ai-act primary'], ['Turnkey projects', 'turnkey']] });
+  if (/\b(print|printout|printed|receipt|invoice|copy of (my|the) (order|cart))\b/.test(t)) return R('You can print your cart, checkout summary or any order. Look for the Print button on the cart, checkout and order screens.', { acts: [['Open cart', 'cart', '', 'ai-act primary']] });
+  if (/\b(read|summar)\w*\b.*\b(order|cart)\b|\b(order|cart)\b.*\b(summary|read)/.test(t)) { const sp = orderSpeech(); return R(sp, {}); }
   if (/\b(repair|fix|broken|not working|won.?t (turn|start|work)|leak|cracked|service)\b/.test(t)) return R('We repair fridges, TVs, washers, small appliances and power tools. Send a few photos and a short description, and a technician will review it and call you. You can drop the item off or ask about pickup.', { acts: [['Start a repair request', 'repairNew', '', 'ai-act primary'], ['How repairs work', 'tab', 'repairs']] });
   if (/\b(rent|rental|hire|borrow|by the day|per day)\b/.test(t)) {
     const q2 = t.replace(/\b(rent|rental|hire|borrow|a|an|the|to|for|do you|have|any|tools?|can i|i want|i need|by the day|per day)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1016,14 +1188,13 @@ function aiThink(q) {
   return R('I can help with products, repairs, tool rentals, restricted items, delivery and your orders. What would you like to do?');
 }
 function aiReplyAloud(text) {
-  if (!AI.speak || !window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; speechSynthesis.speak(u); } catch (e) { }
+  say(text);
 }
 function aiSend(text, fromVoice) {
   text = (text || '').trim(); if (!text || AI.busy) return;
   AI.msgs.push({ r: 'u', t: text }); AI.busy = true; aiPaint(); $('#ai .ai-head .robot').classList.add('think');
   const wait = 650 + Math.min(900, text.length * 14);
-  setTimeout(() => { const r = aiThink(text); AI.msgs.push(Object.assign({ r: 'a' }, r)); AI.busy = false; if (AI.open) { aiPaint(); $('#ai .ai-head .robot').classList.remove('think'); } if (fromVoice) { const was = AI.speak; AI.speak = true; aiReplyAloud(r.t); AI.speak = was; } else aiReplyAloud(r.t); }, wait);
+  setTimeout(() => { const r = aiThink(text); AI.msgs.push(Object.assign({ r: 'a' }, r)); AI.busy = false; if (AI.open) { aiPaint(); $('#ai .ai-head .robot').classList.remove('think'); } if (fromVoice) say(r.t, { force: true }); else aiReplyAloud(r.t); }, wait);
 }
 /* voice: real speech recognition where available, guided demo otherwise */
 function aiStartVoice() {
@@ -1058,17 +1229,93 @@ Object.assign(A, {
   aiSend: () => { const i = $('#aiq'); const v = i.value; i.value = ''; hideKb(); i.blur(); aiSend(v); },
   aiAsk: el => aiSend(el.dataset.v),
   aiMic: () => aiStartVoice(), aiVoiceCancel: () => aiStopVoice(), aiVoiceSend: () => { if (AI.heard && AI.heard.trim()) aiVoiceSend(); else aiStopVoice(); },
-  aiSpeak: () => { AI.speak = !AI.speak; if (!AI.speak && window.speechSynthesis) speechSynthesis.cancel(); aiPaint(); toast(AI.speak ? 'Replies will be read aloud' : 'Read aloud is off'); },
+  aiSpeak: () => voiceToggle(),
+  voiceToggle: () => voiceToggle(),
+  speakOrder: () => { buddyShow('Reading your order summary…', 4000, true); say(orderSpeech(), { force: true }); },
+  buddyHi: () => { VOICE.unlocked = true; aiOpen(); },
   aiReset: () => { aiStopVoice(true); AI.busy = false; aiGreeting(); aiPaint(); },
   aiSearch: el => { S.tmp.q = el.dataset.v; A.runSearch({ dataset: { q: el.dataset.v } }); },
 });
 // actions tapped inside the assistant close it first so the screen behind is visible
 document.addEventListener('click', e => { const b = e.target.closest('#ai [data-a]'); if (!b) return; const n = b.dataset.a; if (!/^ai(Open|Send|Ask|Mic|Voice|Speak|Reset|Close)/.test(n) && A[n]) { AI.open = false; $('#ai').classList.remove('show'); setTimeout(() => { if (!AI.open) $('#ai').hidden = true; }, 300); aiStopVoice(true); aiFab(); } }, true);
 
+/* ---------- companion: voice, tips, order summaries ---------- */
+const VOICE = { on: (() => { try { return localStorage.getItem('fl-voice') !== '0'; } catch (e) { return true; } })(), unlocked: false, tips: {}, introDone: false, introSpoken: false };
+const hush = () => { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { } const b = $('#buddy'); b && b.classList.remove('talk'); };
+function say(text, o = {}) {
+  if (o.bubble) buddyShow(text, 9000, true);
+  if ((!VOICE.on && !o.force) || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  try {
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/J\$/g, 'Jamaican dollars ')); u.rate = 1.02; u.pitch = 1.05;
+    const b = $('#buddy'); u.onstart = () => b && b.classList.add('talk'); u.onend = u.onerror = () => b && b.classList.remove('talk'); speechSynthesis.speak(u);
+  } catch (e) { }
+}
+function voiceToggle() {
+  VOICE.on = !VOICE.on; try { localStorage.setItem('fl-voice', VOICE.on ? '1' : '0'); } catch (e) { }
+  if (!VOICE.on) hush(); else { VOICE.unlocked = true; say('Voice is on. I’ll read tips and order summaries aloud.'); }
+  buddyPaint(); if ($('#aispk')) aiPaint(); if (cur().s === 'account') render(false); toast(VOICE.on ? 'Assistant voice on' : 'Assistant voice off');
+}
+function buddyBuild() {
+  $('#buddy').innerHTML = `<div class="bd-bubble" id="bdb" role="status" aria-live="polite" data-a="buddyHi"></div><div class="bd-wrap"><button class="bd-bot" data-a="aiOpen" aria-label="Ask FL Assistant">${robot('float')}<i class="bd-ring"></i></button><button class="bd-vol" data-a="voiceToggle" id="bdv" aria-label="Assistant voice" aria-pressed="true"></button></div>`;
+  buddyPaint();
+}
+function buddyPaint() { const v = $('#bdv'); if (!v) return; v.innerHTML = ic(VOICE.on ? 'speaker' : 'mute'); v.setAttribute('aria-pressed', VOICE.on); v.classList.toggle('off', !VOICE.on); }
+let bdT;
+function buddyShow(text, ms, force) {
+  const b = $('#bdb'); if (!b || AI.open || (!force && $('#kb').classList.contains('show'))) return; clearTimeout(bdT);
+  b.innerHTML = `<span>${esc(text)}</span>`; b.classList.add('show'); bdT = setTimeout(() => b.classList.remove('show'), ms || 7000);
+}
+function buddyHush() { clearTimeout(bdT); const b = $('#bdb'); b && b.classList.remove('show'); hush(); }
+function cartSpeech(items, fee, type, zoneName) {
+  const n = items.reduce((a, l) => a + l.qty, 0), sub = subtotal(items);
+  const top = items.slice(0, 3).map(l => `${l.qty} ${prod(l.id).name.split(' – ')[0]}`).join(', ');
+  return `You have ${n} item${n === 1 ? '' : 's'}: ${top}${items.length > 3 ? ' and more' : ''}. Subtotal ${fmt(sub)}. ${fee == null ? '' : (type === 'pickup' ? 'Pickup is free' : fee ? 'Delivery to ' + zoneName + ' is ' + fmt(fee) : 'Delivery is free')}. ${fee == null ? '' : 'Your total is ' + fmt(sub + fee) + '.'}`;
+}
+function orderSpeech() {
+  const e = cur();
+  if (e.s === 'order' || e.s === 'confirm') { const o = S.orders.find(x => x.id === e.p); return `Order ${o.id}. ${cartSpeech(o.items, o.fee, o.type, zone(o.zone).name)} Status: ${statusLabel(o)}.`; }
+  if (!S.cart.length) return 'Your cart is empty. Browse the shop and I’ll help you find what you need.';
+  const c = e.s === 'checkout' ? co() : (S.tmp.cf || { type: 'delivery', zone: 'neg' }); return cartSpeech(S.cart, calcFee(c.type, c.zone, S.cart), c.type, zone(c.zone).name);
+}
+const TIPS = {
+  category: () => 'Every tool here can be rented or bought. Look for the Rent or buy tag.',
+  product: p => { const x = prod(p); return x.rent ? 'You can rent this one too. Switch to Rent at the top of the page.' : x.bulk ? 'Buying in bulk? Ask for a quote and we’ll price it for you.' : ''; },
+  rentals: () => 'Renting needs a one-time ID check. Backhoes and other heavy machinery come with an operator if you like.',
+  rental: p => rent(p).machinery ? 'This machine can come with one of our operators, plus a low-loader delivery. I’ve added both to the price.' : '',
+  verify: () => 'Upload the front of your ID, a selfie and proof of address. I’ll nudge you when it’s approved.',
+  turnkey: () => 'Turnkey means we source every material and build the project for you. Tell me what you have in mind.',
+  cart: () => S.cart.length ? orderSpeech() + ' Tap Read it to me any time.' : '',
+  checkout: () => S.cart.length ? 'Nearly there. ' + orderSpeech() : '',
+  confirm: () => orderSpeech() + ' Thank you for shopping with us!',
+  order: () => '',
+  repairs: () => 'Tell me what’s broken, add a photo, and our technicians will take a look.',
+  permits: () => 'These items need permits. We handle all the paperwork for you.',
+};
+const SHORT = {
+  cart: () => `Your cart total: ${fmt(subtotal(S.cart))}. Tap “Read it to me” for details.`,
+  checkout: () => 'Almost done! Review your order, then pay.',
+  confirm: p => { const o = S.orders.find(x => x.id === p); return `Order ${o.id} confirmed! Total ${fmt(orderTotal(o))}.`; },
+};
+function buddyTip(e) {
+  if (S.mode !== 'customer' || !e) return; buddyHush(); if (AI.open || !VOICE.introDone) return;
+  const f = TIPS[e.s]; if (!f) return; const key = e.s + (typeof e.p === 'string' ? ':' + e.p : ''); if (VOICE.tips[key] && e.s !== 'confirm') return;
+  const t = f(e.p); if (!t) return; VOICE.tips[key] = 1;
+  clearTimeout(buddyTip.t); buddyTip.t = setTimeout(() => { if (cur() === e) { buddyShow(SHORT[e.s] ? SHORT[e.s](e.p) : t, 8000); if (VOICE.unlocked) say(t); } }, 900);
+}
+function buddyIntro() {
+  const n = S.user ? ' ' + first() : '';
+  const t = `Hi${n}! I’m your FL assistant. Ask me anything, or tap the speaker if you’d rather I stay quiet.`;
+  setTimeout(() => { buddyShow(t, 9000, true); VOICE.introDone = true; VOICE.introText = t; }, 2400);
+}
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+  if (VOICE.unlocked) return; VOICE.unlocked = true;
+  if (VOICE.introText && !VOICE.introSpoken && VOICE.on && !AI.open) { VOICE.introSpoken = true; say(VOICE.introText); }
+}, { capture: true }));
+
 /* ---------- boot ---------- */
 FL.api = { S, ic, esc, fmt, fd, fdl, prod, rent, perm, zone, push, pushCard, SOON, toast, render, TODAY, orderTotal, statusLabel, busy, ymd, dayIdx, EST };
 FL.makeStaff && FL.makeStaff(FL.api);
-buildKb(); aiBuild(); buildGuide(); applyTheme(); boot();
+buildKb(); aiBuild(); buildGuide(); applyTheme(); boot(); buddyIntro();
 // splash
 (function () {
   const sp = document.createElement('div'); sp.style.cssText = 'position:absolute;inset:0;background:#141412;z-index:90;display:grid;place-items:center;transition:opacity .5s .9s;border-radius:inherit';
