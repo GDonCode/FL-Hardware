@@ -24,7 +24,7 @@ FL.products = [
     desc:'9-inch roller frame, two covers and a deep tray. Smooth coverage on walls and ceilings.',
     specs:[['Roller','9 in (230 mm)'],['Covers','2 included'],['Surface','Walls & ceilings']] },
   { id:'p-paint',  cat:'building', name:'Interior Emulsion Paint 4 L – White', brand:'ColorMax', price:6900, img:'paint', stock:31, sku:'BLD-1004',
-    desc:'Washable matte interior paint. One-coat coverage on primed surfaces. Tinting available in store.',
+    desc:'Washable matte interior paint. One-coat coverage on primed surfaces. Tinting available on request.',
     specs:[['Size','4 L'],['Finish','Matte'],['Coverage','Approx. 40 m²']] },
   { id:'p-plywood',cat:'building', name:'Plywood Sheet 4×8 ft – ½ in', brand:'Island Timber', price:7500, img:'plywood', stock:3, sku:'BLD-1005',
     desc:'Construction-grade plywood, 1220 × 2440 mm. Ideal for sheathing, cabinets and temporary works. Large item – delivery fee applies.',
@@ -42,7 +42,7 @@ FL.products = [
     desc:'Heavy-duty steel tray and pneumatic tyre. Built for concrete, soil and block work.',
     specs:[['Capacity','90 L'],['Tyre','Pneumatic 16 in'],['Frame','Tubular steel']], large:true },
   { id:'e-tv65',   cat:'electronics', name:'Samsung 65" 4K Smart TV', brand:'Samsung', price:189000, was:214000, img:'tv3', stock:5, sku:'ELC-2001',
-    desc:'Ultra HD smart TV with HDR, built-in streaming apps and three HDMI ports. Wall-mount bracket available at the counter.',
+    desc:'Ultra HD smart TV with HDR, built-in streaming apps and three HDMI ports. Wall-mount bracket available on request.',
     specs:[['Screen','65 in 4K UHD'],['Smart','Yes – apps built in'],['Ports','3 × HDMI, 2 × USB']], badge:'Sale', opts:['Stand','Wall-mount kit (+J$4,500)'] },
   { id:'e-tv40',   cat:'electronics', name:'Samsung 40" LED TV', brand:'Samsung', price:62500, img:'tv2', stock:8, sku:'ELC-2002',
     desc:'Full HD LED TV for bedrooms and kitchens. Two HDMI ports and USB media playback.',
@@ -89,7 +89,7 @@ FL.rentals = [
   { id:'r-mix',  name:'Concrete Mixer 140 L',       img:'mixer',    rate:6500, deposit:25000, late:3250, tag:'Concrete', fuel:'Electric',
     desc:'Drum mixer for slabs, footings and block work. Collection needs a vehicle with a tailgate.' },
   { id:'r-rh',   name:'Rotary Hammer Drill',        img:'hdrill',   rate:5500, deposit:20000, late:2750, tag:'Drilling', fuel:'Corded',
-    desc:'SDS-style hammer drill for concrete and masonry. Bits sold separately at the counter.' },
+    desc:'SDS-style hammer drill for concrete and masonry. Bits sold separately.' },
   { id:'r-ang',  name:'Angle Grinder 4½ in',        img:'grinder',  rate:2500, deposit:8000,  late:1250, tag:'Cutting',  fuel:'Corded',
     desc:'Cut and grind steel, tile and masonry. Discs and safety glasses available to buy.' },
   { id:'r-lad',  name:'Extension Ladder 24 ft',     img:'ladder',   rate:2000, deposit:10000, late:1000, tag:'Access',   fuel:'Manual',
@@ -113,7 +113,7 @@ FL.permits = [
 ];
 
 FL.zones = [
-  { id:'pickup', name:'Store pickup (Negril)',      fee:0,    eta:'Ready in ~2 hours',   note:'Free – collect at the counter' },
+  { id:'pickup', name:'Collect from our Negril yard',      fee:0,    eta:'Ready in ~2 hours',   note:'Free – we’ll confirm a collection time' },
   { id:'neg',    name:'Negril & Green Island',      fee:1000, eta:'Same day',            note:'' },
   { id:'wes',    name:'Westmoreland · Hanover',     fee:2500, eta:'Same / next day',     note:'' },
   { id:'stj',    name:'St James · St Elizabeth',    fee:3500, eta:'1–2 days',            note:'' },
