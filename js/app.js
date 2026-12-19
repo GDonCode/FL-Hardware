@@ -50,6 +50,39 @@ const P = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
 };
 const ic = (n, st) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${st ? ` style="${st}"` : ''} aria-hidden="true">${P[n] || ''}</svg>`;
+
+const heroScene = () => {
+  const posts = Array.from({ length: 13 }, (_, i) => `<rect x="${-40 + i * 40}" y="133" width="4" height="15" rx="1"/>`).join('');
+  const tufts = Array.from({ length: 13 }, (_, i) => `<path d="M${-30 + i * 40} 100q2-8 4 0q2-6 4 0" />`).join('');
+  const stars = [[22, 14], [60, 40], [96, 18], [140, 52], [186, 12], [230, 34], [262, 58], [292, 16], [356, 30], [372, 64], [118, 70], [44, 78]].map((p, i) => `<circle class="st" style="animation-delay:${(i % 5) * .5}s" cx="${p[0]}" cy="${p[1]}" r="${i % 3 ? 1 : 1.5}"/>`).join('');
+  return `<div class="scene" aria-hidden="true"><svg viewBox="0 0 390 172" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="skd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9df5"/><stop offset="1" stop-color="#bfe6ff"/></linearGradient>
+  <linearGradient id="skn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050816"/><stop offset="1" stop-color="#1a2552"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#fff6b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></radialGradient></defs>
+  <rect class="sky-d" width="390" height="172" fill="url(#skd)"/><rect class="sky-n" width="390" height="172" fill="url(#skn)"/>
+  <g class="night">${stars}</g>
+  <g class="day"><circle cx="318" cy="32" r="36" fill="url(#glow)"/><circle class="sun" cx="318" cy="32" r="16" fill="#FFD43B"/>
+    <g class="cl"><g fill="#fff" opacity=".95"><ellipse cx="60" cy="34" rx="22" ry="8"/><ellipse cx="78" cy="28" rx="14" ry="8"/></g><g fill="#fff" opacity=".85"><ellipse cx="190" cy="58" rx="18" ry="6"/><ellipse cx="204" cy="53" rx="11" ry="6"/></g></g></g>
+  <g class="night"><circle cx="318" cy="32" r="17" fill="#ECEAD8"/><g fill="#C9C6B0"><circle cx="311" cy="27" r="4"/><circle cx="324" cy="37" r="3.2"/><circle cx="314" cy="40" r="2"/><circle cx="325" cy="25" r="1.8"/></g><circle cx="318" cy="32" r="30" fill="#ECEAD8" opacity=".08"/></g>
+  <g transform="translate(0,22)"><rect class="grass" y="90" width="390" height="16" fill="#4caf50"/>
+  <g class="tuft mv slow" fill="none" stroke="#2e7d32" stroke-width="1.4" stroke-linecap="round">${tufts}</g>
+  <rect y="104" width="390" height="30" fill="#3b3e44"/><rect y="104" width="390" height="2" fill="#f2f2f2" opacity=".85"/><rect y="132" width="390" height="2" fill="#f2f2f2" opacity=".85"/>
+  <line class="dash" x1="-40" y1="119" x2="430" y2="119" stroke="#f5d442" stroke-width="2.5" stroke-dasharray="22 18"/>
+  <g class="truck" transform="translate(34 6) scale(.92)"><g class="bob">
+    <g class="sp" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"><line x1="338" y1="74" x2="372" y2="74"/><line x1="342" y1="88" x2="384" y2="88"/><line x1="338" y1="102" x2="366" y2="102"/></g>
+    <rect x="206" y="62" width="128" height="52" rx="4" fill="#016BC0"/><rect x="206" y="62" width="128" height="6" rx="3" fill="#0a4f8f"/><rect x="206" y="104" width="128" height="10" fill="#F80208"/>
+    <text x="270" y="92" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="26" fill="#fff" font-style="italic">FL</text>
+    <text x="270" y="103" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="6.5" fill="#fff" letter-spacing=".8">HOME &amp; HARDWARE</text>
+    <path d="M206 114V74h-22l-14 18-10 4v18z" fill="#F80208"/><path d="M186 79h18v16h-27z" fill="#bfe6ff"/><path d="M186 79h6l-10 16h-5z" fill="#fff" opacity=".5"/>
+    <rect x="156" y="106" width="182" height="8" rx="2" fill="#222"/><rect x="159" y="100" width="6" height="6" fill="#ffd54f"/>
+    <g class="wh"><circle cx="182" cy="118" r="11" fill="#1b1b1b"/><g class="sp2"><circle cx="182" cy="118" r="5" fill="#bbb"/><path d="M182 108v20M172 118h20" stroke="#555" stroke-width="1.5"/></g></g>
+    <g class="wh"><circle cx="262" cy="118" r="11" fill="#1b1b1b"/><g class="sp2"><circle cx="262" cy="118" r="5" fill="#bbb"/><path d="M262 108v20M252 118h20" stroke="#555" stroke-width="1.5"/></g></g>
+    <g class="wh"><circle cx="304" cy="118" r="11" fill="#1b1b1b"/><g class="sp2"><circle cx="304" cy="118" r="5" fill="#bbb"/><path d="M304 108v20M294 118h20" stroke="#555" stroke-width="1.5"/></g></g>
+  </g></g>
+  <rect y="134" width="390" height="16" fill="#2d6a31" class="grass2"/>
+  <g class="mv"><rect x="-40" y="136" width="470" height="3.5" fill="#d9dde2"/><rect x="-40" y="142" width="470" height="3.5" fill="#c3c8ce"/><g fill="#8d949b">${posts}</g></g></g>
+  </svg></div>`;
+};
 const swoosh = (w) => `<svg class="swoosh-line" viewBox="0 0 220 40" style="width:${w || 120}px" aria-hidden="true"><defs><linearGradient id="sg${w || 120}" x1="0" x2="1"><stop offset="0" stop-color="#016BC0"/><stop offset=".5" stop-color="#016BC0"/><stop offset=".5" stop-color="#F80208"/><stop offset="1" stop-color="#F80208"/></linearGradient></defs><path d="M2 30C50 2 160 -2 218 14 160 8 60 14 2 30z" fill="url(#sg${w || 120})"/></svg>`;
 
 const IC3 = {
@@ -245,12 +278,13 @@ SC.home = () => {
   const feat = ['e-tv65', 'p-drill', 'a-fridge', 'c-pump', 'h-fan', 'p-ladder'].map(prod);
   return `
   <div class="hero">
+    ${heroScene()}
     <div class="eyebrow">${S.user ? `Welcome back, ${esc(first())}` : 'Welcome to FL Home &amp; Hardware'}</div>
     <h1>BUILD. FIX.<br><em>STOCK UP.</em></h1>
-    ${searchBar('hq', 'hsug', 'Search tools, TVs, fridges…', 'margin:0 0 14px;position:relative;z-index:1')}
-    <button class="ask-ai" data-a="aiOpen">${robot('float')}<span><b>Ask FL Assistant</b><small>Type or talk · products, repairs, rentals</small></span>${ic('mic')}</button>
+    <div class="finder">${searchBar('hq', 'hsug', 'Search tools, TVs, fridges…', '')}<div class="fdiv"></div>
+    <button class="ask-ai" data-a="aiOpen">${robot('float')}<span><b>Ask FL Assistant</b><small>Type or talk · products, repairs, rentals</small></span>${ic('mic')}</button></div>
     <div class="big3">
-      <button class="shop" data-a="tab" data-v="shop"><span class="ic">${ic3('bag')}</span><span><b>Shop</b><small>Building supplies, electronics, appliances & more</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
+      <button class="shop" data-a="tab" data-v="shop"><span class="ic">${ic3('bag')}</span><span><b>Shop</b><small>Building supplies, electronics, appliances & more</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}<span class="flame" aria-label="On sale"><svg viewBox="0 0 40 48"><defs><linearGradient id="fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF8A00"/><stop offset=".6" stop-color="#FFB200"/><stop offset="1" stop-color="#FFE45C"/></linearGradient></defs><path d="M20 2c2 9 12 13 12 25a12 12 0 01-24 0c0-6 3-9 5-12 1 4 3 5 4 5 1-6-1-12 3-18z" fill="url(#fg)" stroke="#E65100" stroke-width="1.2"/><path d="M20 22c1 5 6 7 6 12a6 6 0 01-12 0c0-3 2-5 3-7 1 2 2 2 3 2z" fill="#FFF3B0" opacity=".85"/></svg><b>SALE</b></span></span></button>
       <button class="rep" data-a="tab" data-v="repairs"><span class="ic">${ic3('wrench')}</span><span><b>Repairs</b><small>Send photos, we fix it</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
       <button class="ren" data-a="tab" data-v="rentals"><span class="ic">${ic3('toolbox')}</span><span><b>Rentals</b><small>Tools by the day</small></span><span class="arrow">${ic('chev', 'width:14px;height:14px')}</span></button>
     </div>
@@ -259,7 +293,20 @@ SC.home = () => {
     <div class="hscroll ctr" data-loop="${feat.length}">${[0, 1, 2].map(() => feat.map(pcard).join('')).join('')}</div></div>
   <div class="sec sub" style="padding-top:12px"><div class="sec-h"><h2>Departments</h2><a data-a="tab" data-v="shop">Browse all</a></div>
     <div class="cats sm">${FL.categories.map((c, i) => `<button class="cat" data-a="category" data-v="${c.id}">${catIcon(c.icon, i)}${c.name}</button>`).join('')}<button class="cat" data-a="turnkey">${catIcon('project', 4)}Turnkey projects</button></div></div>
-  <div class="sec"><button class="turnkey" data-a="turnkey"><span class="tk-ic">${ic('project')}</span><span class="tk-tx"><em>Turnkey projects</em><b>We source it. We build it.</b><small>From a new roof to a hotel fit-out: we supply every material and handle the build.</small></span><span class="tk-go">${ic('chev')}</span></button></div>
+  <div class="sec"><div class="bp-card"><div class="bp-h"><em>Turnkey projects</em><b>From blueprint to complete</b><small>We source every material and build it for you. Here is how a project takes shape.</small></div>
+    <svg class="bp" viewBox="0 0 340 176" aria-hidden="true">
+      <defs><pattern id="bpg" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".6"/></pattern></defs>
+      <rect width="340" height="176" fill="url(#bpg)"/>
+      <g class="bpl"><path pathLength="1" d="M16 150H324"/><path pathLength="1" d="M16 154l8-4M40 154l8-4M64 154l8-4M88 154l8-4M112 154l8-4M136 154l8-4M160 154l8-4M184 154l8-4M208 154l8-4M232 154l8-4M256 154l8-4M280 154l8-4M304 154l8-4" stroke-opacity=".5"/></g>
+      <g class="bpl s1"><path pathLength="1" d="M70 22H270M70 17v10M270 17v10M70 22l8-3M70 22l8 3M270 22l-8-3M270 22l-8 3"/><text x="170" y="16" text-anchor="middle">40 ft</text><circle pathLength="1" cx="304" cy="38" r="12"/><path pathLength="1" d="M304 28v20M294 38h20"/></g>
+      <g class="bpl s2"><rect pathLength="1" x="72" y="138" width="196" height="12"/><path pathLength="1" d="M72 144H268"/><path pathLength="1" d="M30 150V132l12 4-12 4M300 150V132l12 4-12 4"/></g>
+      <g class="bpl s3"><rect pathLength="1" x="14" y="54" width="44" height="58" rx="3"/><path pathLength="1" d="M22 70h8M34 70h16M22 82h8M34 82h16M22 94h8M34 94h16"/><path pathLength="1" d="M24 62h24"/></g>
+      <g class="bpl s4"><rect pathLength="1" x="284" y="132" width="34" height="6"/><rect pathLength="1" x="284" y="124" width="34" height="6"/><rect pathLength="1" x="288" y="116" width="26" height="6"/><path pathLength="1" d="M276 96h18v12h-18zM294 100h8l4 8h-12M280 112a3 3 0 106 0a3 3 0 10-6 0M296 112a3 3 0 106 0a3 3 0 10-6 0"/></g>
+      <g class="bpl s5"><path pathLength="1" d="M82 138V74H258V138"/><path pathLength="1" d="M100 138V74M124 138V74M148 138V74M172 138V74M196 138V74M220 138V74M240 138V74"/><path pathLength="1" d="M70 76L170 28L270 76"/><path pathLength="1" d="M82 74L170 36L258 74" stroke-opacity=".6"/></g>
+      <g class="bpl s6"><rect pathLength="1" x="154" y="102" width="30" height="36"/><circle pathLength="1" cx="178" cy="122" r="1.6"/><rect pathLength="1" x="102" y="88" width="30" height="24"/><rect pathLength="1" x="212" y="88" width="30" height="24"/><path pathLength="1" d="M102 100h30M117 88v24M212 100h30M227 88v24"/><path pathLength="1" d="M228 44V28h14v22"/><circle class="ok" cx="170" cy="62" r="11"/><path class="ok" pathLength="1" d="M164 62l4 5 8-10"/></g>
+    </svg>
+    <div class="bp-steps">${[['Plan', 'Tell us your idea and budget'], ['Site visit', 'We measure up and survey'], ['Quote', 'Itemised materials and labour'], ['Source', 'We order and deliver it all'], ['Build', 'Our crews frame and finish'], ['Handover', 'Keys in hand, job complete']].map((x, i) => `<div class="bp-st"><i>${i + 1}</i><span><b>${x[0]}</b><small>${x[1]}</small></span></div>`).join('')}</div>
+    <button class="btn block bp-go" data-a="turnkey">Start your project ${ic('chev', 'width:16px;height:16px')}</button></div></div>
   ${!S.user ? `<div class="sec"><button class="status-card" data-a="authOpen">${ic('user', 'width:26px;height:26px;color:var(--blue)')}<div class="grow"><b>Sign in or create an account</b><div class="small mute">Track orders, repairs and rentals in one place</div></div>${ic('chev', 'width:18px;height:18px')}</button></div>` : act.length ? `<div class="sec"><div class="sec-h"><h2>Your activity</h2><a data-a="tab" data-v="orders">See all</a></div><div class="gap8">${act.slice(0, 3).join('')}</div></div>` : ''}
   <div class="sec gap12">
     <button class="pro" data-a="permits"><span class="pro-stripe"></span><span class="pro-body"><span class="pro-ic"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#fff"/><circle cx="32" cy="32" r="19" fill="none" stroke="#F80208" stroke-width="7"/><path d="M19 45L45 19" stroke="#F80208" stroke-width="7" stroke-linecap="round"/></svg></span><span class="pro-tx"><em>We handle the permits</em><b>Restricted items</b><span class="pro-p">Some items can’t be brought in without an import permit: ACs, generators, solar batteries and more. We take care of all the permit paperwork for you.</span></span></span><span class="pro-cta">Check an item ${ic('chev', 'width:16px;height:16px')}</span></button>
@@ -518,7 +565,7 @@ SC['rental-req'] = id => {
 };
 
 SC.permits = () => `
-  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><span class="tag permit" style="background:var(--surf);color:var(--ink)">We handle the permit paperwork · quote only</span><h1 style="color:#fff;font-size:22px;margin-top:8px">Restricted items</h1><p style="margin:6px 0 0;opacity:.92;font-size:14px">These items need an import permit before they can be brought in. We handle all the paperwork: there’s no checkout here, just request a quote and we take it from there.</p></div>
+  <div style="background:var(--black);color:#fff;padding:18px 14px 20px"><span class="tag permit" style="background:var(--surf);color:var(--ink)">We handle the permit paperwork · quote only</span><h1 style="color:#fff;font-size:22px;margin-top:8px">Restricted items</h1><p style="margin:6px 0 0;opacity:.92;font-size:14px">Jamaica controls some imports through permits and licences from the Trade Board and agencies such as Customs, Health, Agriculture and National Security. Items that need one are quote-only here: we handle the paperwork, so just request a quote. We can’t supply prohibited goods such as fireworks or unlicensed firearms. Lists change, so we confirm today’s rules before we order.</p></div>
   <div class="sec"><div class="sec-h"><h2>How it works</h2></div><div class="card p">${[['Request a quote', 'Tell us what you need.', ''], ['We confirm the permit rules', 'We reply with your price and permit steps.', ''], ['Upload your permit documents', 'Send your ID and permit forms in the app.', 1], ['Approval & ordering', 'See approval status. We order and ship with FL Logistic.', 1]].map((s, i) => `<div class="row" style="align-items:flex-start;margin-bottom:${i < 3 ? 12 : 0}px"><span class="head" style="width:28px;height:28px;border-radius:50%;background:${s[2] ? '#FFF1C2' : 'var(--black)'};color:${s[2] ? '#7A4B00' : '#fff'};display:grid;place-items:center;flex:none;font-size:13px">${i + 1}</span><div><b>${s[0]}${s[2] ? ' ' + SOON : ''}</b><div class="small mute">${s[1]}</div></div></div>`).join('')}</div></div>
   <div class="sec"><div class="sec-h"><h2>Items</h2><a data-a="hubOpen" data-v="quotes">My quotes</a></div><div class="gap8">${FL.permits.map(permRow).join('')}</div></div><div style="height:16px"></div>`;
 SC.permit = id => {
@@ -1155,7 +1202,7 @@ function aiThink(q) {
     const o = mine(S.orders)[0]; if (!o) return R('You don’t have any orders yet. Want to browse the shop?', { acts: [['Open shop', 'tab', 'shop']] });
     return R(`Your latest order ${o.id} is “${statusLabel(o)}”. ${o.type === 'pickup' ? 'We’ll message you when it’s ready.' : 'We’ll send a notification as it moves along.'}`, { acts: [['View order', 'order', o.id, 'ai-act primary'], ['All orders', 'tab', 'orders']] });
   }
-  if (/\b(permit|import|restricted|licen[cs]e|customs|prohibit)/.test(t) || /\b(solar|generator|air.?con|a\/?c|ac unit)\b/.test(t) && /permit|import|quote/.test(t)) return R('Some items, like air conditioners, generators and solar batteries, need an import permit. We handle all the permit paperwork for you. Just request a quote and we’ll reply with your price and the permit steps.', { cards: aiCards(FL.permits.slice(0, 3).map(x => ({ a: 'permit', id: x.id, img: x.img, name: x.name, sub: 'Quote only' }))), acts: [['Restricted items', 'permits', '', 'ai-act primary']] });
+  if (/\b(permit|import|restricted|licen[cs]e|customs|prohibit)/.test(t) || /\b(solar|generator|air.?con|a\/?c|ac unit)\b/.test(t) && /permit|import|quote/.test(t)) return R('In Jamaica, some imports need a permit or licence from the Trade Board or another agency, for example firearms, meat, sugar, and some equipment like air conditioners, generators and solar batteries. Prohibited items can’t be brought in at all. We handle the paperwork for the items we sell and confirm the current rules before ordering.', { cards: aiCards(FL.permits.slice(0, 3).map(x => ({ a: 'permit', id: x.id, img: x.img, name: x.name, sub: 'Quote only' }))), acts: [['Restricted items', 'permits', '', 'ai-act primary']] });
   if (/\b(turnkey|turn.?key|build(ing)? (a|my|me)|construct|renovat|extension|new house|complete project|whole project)\b/.test(t)) return R('That’s our Turnkey service. We source every material and build the project for you, from a roof replacement to a hotel fit-out. Tell us about your plan and we’ll book a free site visit.', { acts: [['Start a project', 'turnkeyNew', '', 'ai-act primary'], ['How it works', 'turnkey']] });
   if (/\b(verif|my id\b|identification|photo id|id check|proof of address|approved)\b/.test(t)) { const v = verifyState(); return R(v === 'verified' ? 'Your ID is verified, so you can rent anything in the store.' : v === 'pending' ? 'Your ID is with our team. It usually takes under a business day, and I’ll let you know when it’s approved.' : 'We check each hirer once before they rent. You’ll need a photo ID, a selfie and proof of address. It takes about two minutes.', { acts: [[v === 'verified' ? 'View status' : 'Verify my ID', 'verifyOpen', '', 'ai-act primary']] }); }
   if (/\b(operator|driver|backhoe|excavator|skid ?steer|digger|heavy (machine|equip)|machinery|bobcat)\b/.test(t)) return R('Heavy machinery comes with an optional certified FL operator, which we recommend, or you can bring your own licensed operator. Machines are delivered and collected by low-loader. A one-time ID check is needed before you rent.', { acts: [['See machinery', 'tab', 'rentals', 'ai-act primary'], ['Verify my ID', 'verifyOpen']] });
@@ -1232,6 +1279,7 @@ Object.assign(A, {
   aiSpeak: () => voiceToggle(),
   voiceToggle: () => voiceToggle(),
   speakOrder: () => { buddyShow('Reading your order summary…', 4000, true); say(orderSpeech(), { force: true }); },
+  buddyClose: () => buddyHush(),
   buddyHi: () => { VOICE.unlocked = true; aiOpen(); },
   aiReset: () => { aiStopVoice(true); AI.busy = false; aiGreeting(); aiPaint(); },
   aiSearch: el => { S.tmp.q = el.dataset.v; A.runSearch({ dataset: { q: el.dataset.v } }); },
@@ -1263,7 +1311,7 @@ function buddyPaint() { const v = $('#bdv'); if (!v) return; v.innerHTML = ic(VO
 let bdT;
 function buddyShow(text, ms, force) {
   const b = $('#bdb'); if (!b || AI.open || (!force && $('#kb').classList.contains('show'))) return; clearTimeout(bdT);
-  b.innerHTML = `<span>${esc(text)}</span>`; b.classList.add('show'); bdT = setTimeout(() => b.classList.remove('show'), ms || 7000);
+  b.innerHTML = `<span>${esc(text)}</span><button class="bd-x" data-a="buddyClose" aria-label="Dismiss">${ic('close')}</button>`; b.classList.add('show'); bdT = setTimeout(() => b.classList.remove('show'), ms || 7000);
 }
 function buddyHush() { clearTimeout(bdT); const b = $('#bdb'); b && b.classList.remove('show'); hush(); }
 function cartSpeech(items, fee, type, zoneName) {

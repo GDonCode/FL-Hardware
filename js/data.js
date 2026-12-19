@@ -103,11 +103,11 @@ FL.rentals = [
 /* Import-permit items – information + quote request only (no checkout) */
 FL.permits = [
   { id:'x-ac',   name:'Window / Split Air Conditioner', img:'ac',        est:'From J$78,000', lead:'3–4 weeks', permit:'Import permit required',
-    desc:'Energy-efficient AC units in 9,000–24,000 BTU. Some refrigerants and electrical equipment need an import permit before shipping from the US.' },
+    desc:'Energy-efficient AC units in 9,000–24,000 BTU. Refrigerant-charged equipment can be licence-controlled, so we confirm the current rule with the Trade Board before we order.' },
   { id:'x-solar',name:'Solar Panel Kit',                img:'solar',     est:'From J$95,000', lead:'4–6 weeks', permit:'Import permit required',
-    desc:'Foldable and rooftop panel kits with controllers and batteries. Batteries and inverters are permit-controlled.' },
+    desc:'Foldable and rooftop panel kits with controllers and batteries. Batteries and inverters can need an import permit, which we check with the Trade Board.' },
   { id:'x-gen',  name:'Standby Generator 8 kW',         img:'generator', est:'From J$185,000',lead:'3–5 weeks', permit:'Import permit required',
-    desc:'Permanent standby power for homes and small businesses. Engines and fuel systems require a permit.' },
+    desc:'Permanent standby power for homes and small businesses. Engines and fuel systems can need a permit, which we check before ordering.' },
   { id:'x-fridge',name:'Side-by-Side Commercial Fridge',img:'fridge2',   est:'From J$240,000',lead:'4–6 weeks', permit:'Import permit may apply',
     desc:'Large-capacity refrigeration for shops and restaurants, shipped with FL Logistic from the southeastern US.' },
 ];
@@ -188,6 +188,9 @@ FL.projectStages = ['Request received','Site visit & plan','Quote & materials li
 FL.budgets = ['Under J$500,000','J$500,000 – J$2 million','J$2 – J$10 million','Over J$10 million','Not sure yet'];
 FL.timelines = ['As soon as possible','Within 1 – 3 months','3 – 6 months','Just planning'];
 FL.verifyIds = ['Driver’s licence','Passport','National ID'];
+
+/* Market adjustment, Dec 2026: zinc anchored to ~J$5,000/sheet (Gleaner, Dec 2025); other building materials +10% for the up-to-15% rise reported by the Observer (Apr 2026). Placeholder prices, confirm with suppliers. */
+FL.products.forEach(p => { if (p.id === 'b-zinc') p.price = 5000; else if (/^b-/.test(p.id)) p.price = Math.round(p.price * 1.1 / 50) * 50; });
 
 /* Seeded demo data (mutated at runtime) */
 FL.seed = function () {
